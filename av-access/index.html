@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AV Access 驗算台</title>
+<style>
+  :root {
+    --ground:#F1F4F7; --surface:#FFF; --surface-2:#E9EEF3;
+    --ink:#16202B; --ink-soft:#5B6D7E; --ink-faint:#8B9AA8;
+    --line:#D6DFE7; --line-strong:#B9C6D2;
+    --accent:#0D6B75; --accent-soft:#D8EAEC;
+    --ok:#2C7A57; --ok-soft:#DCEEE4;
+    --warn:#9C5D00; --warn-soft:#F7E9D2;
+    --flag:#A93226; --flag-soft:#F7DEDA;
+    --sans:"IBM Plex Sans","Segoe UI",system-ui,"Microsoft JhengHei","Noto Sans TC",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,SFMono-Regular,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --ground:#111820; --surface:#19222D; --surface-2:#212D3A;
+    --ink:#E3EAF1; --ink-soft:#94A6B6; --ink-faint:#6C7F8F;
+    --line:#2A3745; --line-strong:#3B4B5C;
+    --accent:#4FC0CA; --accent-soft:#163A40;
+    --ok:#62C293; --ok-soft:#14301F;
+    --warn:#E0A54A; --warn-soft:#362611;
+    --flag:#E8837A; --flag-soft:#3A1B18;}}
+
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);
+       font-size:15px;line-height:1.55;padding:0 16px 56px}
+  .wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+  .topbar{position:sticky;top:0;z-index:20;background:var(--ground);
+    padding:14px 0 12px;border-bottom:1px solid var(--line);
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .topbar h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:nowrap}
+  .topbar .spacer{flex:1}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+  .panel-head{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;
+    align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .panel-head h2{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--ink-soft)}
+  .panel-head .hint{font-size:12px;color:var(--ink-faint)}
+  .panel-body{padding:15px}
+
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600}
+  .field .sub{font-size:11px;color:var(--ink-faint);letter-spacing:0;
+    text-transform:none;font-weight:400}
+  input,select{font-family:var(--mono);font-size:14px;color:var(--ink);background:var(--ground);
+    border:1px solid var(--line-strong);border-radius:4px;padding:7px 9px;width:100%;min-width:0}
+  input[type=text],input[type=date]{font-family:var(--sans)}
+  input:focus-visible,select:focus-visible,button:focus-visible,label.filebtn:focus-within{
+    outline:2px solid var(--accent);outline-offset:1px}
+  .setup{display:flex;flex-wrap:wrap;gap:15px}
+  .setup .field{flex:1;min-width:140px}
+
+  .seg-toggle{display:inline-flex;border:1px solid var(--line-strong);border-radius:4px;overflow:hidden}
+  .seg-toggle button{font-family:var(--mono);font-size:13px;padding:7px 14px;border:0;
+    background:var(--ground);color:var(--ink-soft);cursor:pointer}
+  .seg-toggle button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+
+  .btn{font-family:var(--sans);font-size:13.5px;font-weight:500;cursor:pointer;border-radius:4px;
+    padding:8px 15px;border:1px solid var(--accent);background:var(--accent);color:#fff;white-space:nowrap}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btn.danger{border-color:var(--flag);color:var(--flag);background:transparent}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn:hover:not(:disabled){filter:brightness(1.08)}
+  label.filebtn{font-family:var(--sans);font-size:13.5px;font-weight:500;cursor:pointer;
+    border-radius:4px;padding:8px 15px;border:1px solid var(--accent);background:transparent;
+    color:var(--accent);display:inline-block}
+  label.filebtn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+  .shot{display:flex;gap:13px;align-items:flex-start;flex-wrap:wrap}
+  .shot-status{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);flex:1;min-width:180px}
+  .shot-thumb{max-height:84px;border-radius:4px;border:1px solid var(--line-strong);cursor:zoom-in}
+  .shot-thumb.big{max-height:min(70vh,520px);cursor:zoom-out}
+
+  .banner{border-radius:5px;padding:12px 14px;font-size:13.5px;display:flex;gap:12px;
+    align-items:flex-start;flex-wrap:wrap;border:1px solid currentColor}
+  .banner.warn{background:var(--warn-soft);color:var(--warn)}
+  .banner.flag{background:var(--flag-soft);color:var(--flag)}
+  .banner .grow{flex:1;min-width:220px}
+
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .row{display:grid;align-items:end;gap:9px;padding:10px;border-radius:5px;
+    background:var(--surface-2);border-left:3px solid var(--line-strong);
+    grid-template-columns:22px minmax(105px,1.3fr) 108px 70px 68px 76px 76px minmax(135px,1.3fr) 28px}
+  .row.role-inflow{border-left-color:var(--flag)}
+  .row.role-anastomosis{border-left-color:var(--warn)}
+  .row.role-access{border-left-color:var(--accent)}
+  .row.role-outflow{border-left-color:var(--ink-faint)}
+  .row-ord{font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:8px}
+  .row-ord button{border:0;background:none;color:var(--ink-faint);cursor:pointer;
+    font-size:10px;line-height:1;padding:1px 3px;border-radius:2px}
+  .row-ord button:hover{color:var(--accent);background:var(--accent-soft)}
+  .kill{border:0;background:none;color:var(--ink-faint);cursor:pointer;font-size:16px;
+    line-height:1;padding:6px;border-radius:3px;margin-bottom:2px}
+  .kill:hover{color:var(--flag);background:var(--flag-soft)}
+  .readout{font-family:var(--mono);font-size:12px;line-height:1.45;padding:5px 0;
+    border-radius:3px;min-height:34px;display:flex;align-items:center;background:none}
+  .readout.empty{color:var(--ink-faint)}
+  .readout.ok{color:var(--ok)}
+  .readout.warn{color:var(--warn)}
+  .readout.flag{color:var(--flag);background:var(--flag-soft);padding:5px 8px;font-weight:500}
+
+  /* 對照檢視：照片釘在旁邊，邊看邊打。 */
+  .compare-wrap{display:block}
+  .compare-wrap.on{display:grid;grid-template-columns:1fr minmax(290px,44%);gap:14px;align-items:start}
+  .compare-pane{position:sticky;top:64px;border:1px solid var(--line-strong);
+    border-radius:5px;background:var(--surface-2);overflow:hidden;
+    display:flex;flex-direction:column;max-height:calc(100vh - 96px)}
+  .compare-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;
+    border-bottom:1px solid var(--line-strong);font-size:11.5px;color:var(--ink-soft);font-family:var(--mono)}
+  .compare-bar .spacer{flex:1}
+  .compare-bar button{border:1px solid var(--line-strong);background:var(--ground);
+    color:var(--ink-soft);border-radius:3px;font-size:11.5px;padding:2px 8px;cursor:pointer;font-family:var(--mono)}
+  .compare-bar button:hover{border-color:var(--accent);color:var(--accent)}
+  .compare-scroll{overflow:auto;flex:1;background:#fff}
+  .compare-scroll img{display:block;width:100%;max-width:none}
+  @media (max-width:880px){
+    .compare-wrap.on{grid-template-columns:1fr}
+    .compare-pane{order:-1;position:sticky;top:58px;max-height:44vh;margin-bottom:10px}
+  }
+
+  .addrow{margin-top:10px;font-family:var(--mono);font-size:13px;background:none;
+    border:1px dashed var(--line-strong);color:var(--ink-soft);border-radius:4px;
+    padding:8px 14px;cursor:pointer;width:100%}
+  .addrow:hover{border-color:var(--accent);color:var(--accent)}
+
+  .walk{font-family:var(--mono);font-size:13px;overflow-x:auto;white-space:nowrap;
+    padding-bottom:6px;color:var(--ink-soft)}
+  .walk b{color:var(--ink);font-weight:600}
+  /* 判讀清單刻意保持安靜：每條都上色底會變成一塊補丁，嚴重度反而看不出來。 */
+  .findings{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column}
+  .findings li{display:grid;grid-template-columns:22px 1fr;gap:11px;font-size:13.5px;
+    padding:11px 13px;background:none;color:var(--ink);
+    border-left:3px solid var(--line-strong);border-bottom:1px solid var(--line)}
+  .findings li:last-child{border-bottom:0}
+  .findings li .mark{font-family:var(--mono);font-weight:600;text-align:center;
+    font-size:11px;color:var(--ink-faint);padding-top:1px}
+  .findings li.ok{border-left-color:var(--ok)}.findings li.ok .mark{color:var(--ok)}
+  .findings li.warn{border-left-color:var(--warn)}.findings li.warn .mark{color:var(--warn)}
+  .findings li.flag{border-left-color:var(--flag);background:var(--flag-soft);border-bottom-color:transparent}
+  .findings li.flag .mark{color:var(--flag)}
+  .findings cite{font-style:normal;color:var(--ink-faint);font-size:12px;font-family:var(--mono)}
+
+  .actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:15px}
+  .toast{font-size:12.5px;color:var(--ok);font-family:var(--mono)}
+
+  .caselist{display:flex;flex-direction:column;gap:5px;max-height:320px;overflow-y:auto}
+  .caseitem{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:4px;
+    background:var(--surface-2);cursor:pointer;font-size:13.5px;border:1px solid transparent}
+  .caseitem:hover{border-color:var(--accent)}
+  .caseitem.active{border-color:var(--accent);background:var(--accent-soft)}
+  .caseitem .d{font-family:var(--mono);font-size:12px;color:var(--ink-faint);white-space:nowrap}
+  .caseitem .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .caseitem .t{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+  .caseitem .unv{color:var(--warn);font-size:11px;font-family:var(--mono)}
+  .empty-note{color:var(--ink-faint);font-size:13px}
+  .storenote{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);margin-top:12px}
+
+  details summary{cursor:pointer;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+    font-weight:600;color:var(--ink-soft)}
+  .tablewrap{overflow-x:auto;margin-top:12px}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
+  th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+  td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  td cite{font-style:normal;color:var(--ink-faint);font-family:var(--mono);font-size:12px}
+  .nonruth{color:var(--warn)}
+
+  footer{color:var(--ink-faint);font-size:12.5px;line-height:1.7;
+    border-top:1px solid var(--line);padding-top:16px}
+  footer strong{color:var(--ink-soft);font-weight:600}
+  footer ul{margin:8px 0 0;padding-left:16px}
+  footer li{margin-bottom:3px}
+
+  @media (max-width:880px){
+    .row{grid-template-columns:1fr 1fr;gap:9px;
+      grid-template-areas:"ord kill" "name name" "role role" "d tamv" "qlo qhi" "out out"}
+    .row-ord{grid-area:ord;flex-direction:row;padding-bottom:0}
+    .kill{grid-area:kill;justify-self:end;margin:0}
+    .f-name{grid-area:name}.f-role{grid-area:role}.f-d{grid-area:d}
+    .f-tamv{grid-area:tamv}.f-qlo{grid-area:qlo}.f-qhi{grid-area:qhi}
+    .readout{grid-area:out}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* ---- 列印／匯出 PDF ----
+     沒有用程式產 PDF，因為繁體中文要嵌字型（授權與缺字風險都不小）。
+     瀏覽器列印用系統字型渲染，中文一定正確，而且不需要任何函式庫。 */
+  #print-view{display:none}
+  @media print{
+    :root{--ground:#fff;--surface:#fff;--surface-2:#fff;--ink:#000;--ink-soft:#333;
+          --ink-faint:#666;--line:#bbb;--line-strong:#999;--accent:#000;
+          --ok:#1a5c3e;--warn:#7a4800;--flag:#8c241a}
+    body{background:#fff;color:#000;padding:0;font-size:10.5pt}
+    .wrap{display:none}
+    #print-view{display:block}
+    @page{margin:14mm}
+    .pv-head{border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}
+    .pv-head h1{font-size:16pt;margin:0 0 6px}
+    .pv-meta{font-size:9.5pt;color:#333;display:flex;flex-wrap:wrap;gap:4px 18px}
+    .pv-unverified{border:1.5px solid #8c241a;color:#8c241a;padding:7px 10px;
+      margin-bottom:12px;font-weight:600;font-size:10pt}
+    #print-view h2{font-size:11.5pt;margin:16px 0 7px;padding-bottom:3px;border-bottom:1px solid #999}
+    #print-view table{width:100%;border-collapse:collapse;font-size:9pt;min-width:0}
+    #print-view th,#print-view td{border:1px solid #bbb;padding:4px 6px;text-align:left}
+    #print-view th{background:#eee;font-size:8.5pt;text-transform:none;letter-spacing:0}
+    #print-view td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+    .pv-walk{font-family:var(--mono);font-size:9pt;line-height:1.7}
+    .pv-find{list-style:none;padding:0;margin:0;font-size:9.5pt}
+    .pv-find li{padding:4px 0 4px 16px;border-bottom:1px solid #ddd;
+      page-break-inside:avoid;position:relative}
+    .pv-find li::before{content:attr(data-mark);position:absolute;left:0;font-weight:700}
+    .pv-find li.flag{color:#8c241a}.pv-find li.warn{color:#7a4800}
+    .pv-find cite{font-style:normal;color:#666;font-size:8.5pt}
+    .pv-foot{margin-top:18px;padding-top:8px;border-top:1px solid #999;
+      font-size:8.5pt;color:#555;line-height:1.5}
+    tr,li{page-break-inside:avoid}
+    .pv-photo{page-break-before:always;padding-top:4px}
+    .pv-photo img{max-width:100%;max-height:235mm;object-fit:contain;
+      border:1px solid #999;display:block;margin-top:6px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <h1>AV Access 驗算台</h1>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="save">儲存</button>
+    <button type="button" class="btn ghost" id="newcase">新案例</button>
+    <button type="button" class="btn ghost" id="pdf">匯出 PDF</button>
+  </div>
+
+  <div class="banner flag" id="store-warning" hidden></div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>報告照片</h2>
+      <span class="hint">選填；用來邊看邊打，也會印進 PDF</span></div>
+    <div class="panel-body">
+      <div class="shot">
+        <label class="filebtn">附上報告照片<input type="file" id="photo" accept="image/*"></label>
+        <img id="thumb" class="shot-thumb" alt="報告照片" hidden>
+        <div class="shot-status" id="shot-status">附上照片後可以開「對照照片」，一邊看一邊打。</div>
+        <button type="button" class="btn ghost" id="drop-photo" hidden>移除照片</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>基本設定</h2>
+      <span class="hint">CO 與成熟時管徑留空也能算，只是有些閾值判不了</span></div>
+    <div class="panel-body">
+      <div class="setup">
+        <div class="field" style="flex:2;min-width:180px">
+          <label for="label">案例標記 <span class="sub">自己看得懂就好</span></label>
+          <input type="text" id="label" placeholder="例 王先生 左上臂 AVF"></div>
+        <div class="field"><label for="exam-date">檢查日期</label>
+          <input type="date" id="exam-date"></div>
+        <div class="field" style="flex:0">
+          <label id="lbl-type">通路型別</label>
+          <div class="seg-toggle" role="group" aria-labelledby="lbl-type">
+            <button type="button" id="btn-avf" aria-pressed="true">AVF</button>
+            <button type="button" id="btn-avg" aria-pressed="false">AVG</button>
+          </div></div>
+        <div class="field"><label for="co">心輸出量 <span class="sub">L/min</span></label>
+          <input type="number" id="co" step="0.1" min="0" placeholder="6.2"></div>
+        <div class="field"><label for="matd">成熟時管徑 <span class="sub">mm</span></label>
+          <input type="number" id="matd" step="0.1" min="0" placeholder="6.0"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>各段測值</h2>
+      <span class="hint">由上游往下游排；Q 低／高是報告給的流量範圍</span>
+      <button type="button" class="btn ghost" id="compare" hidden>對照照片</button></div>
+    <div class="panel-body">
+      <div class="compare-wrap" id="compare-wrap">
+        <div>
+          <div class="rows" id="rows"></div>
+          <button type="button" class="addrow" id="add">＋ 新增一段</button>
+        </div>
+        <aside class="compare-pane" id="compare-pane" hidden>
+          <div class="compare-bar">
+            <span>邊看邊打</span><span class="spacer"></span>
+            <button type="button" data-zoom="-">−</button>
+            <button type="button" data-zoom="0">符合寬度</button>
+            <button type="button" data-zoom="+">＋</button>
+          </div>
+          <div class="compare-scroll"><img id="compare-img" alt="報告照片"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>判讀</h2><span class="hint">隨輸入即時更新</span></div>
+    <div class="panel-body">
+      <div class="walk" id="walk"></div>
+      <ul class="findings" id="findings"></ul>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="copy">複製成 Markdown</button>
+        <button type="button" class="btn ghost" id="sample">載入範例</button>
+        <span class="toast" id="toast" hidden></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>我的案例</h2>
+      <span class="hint">存在這台電腦的瀏覽器裡</span></div>
+    <div class="panel-body">
+      <div class="caselist" id="caselist"></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="export">匯出備份</button>
+        <label class="filebtn">匯入備份<input type="file" id="import" accept=".json,application/json"></label>
+        <button type="button" class="btn danger" id="delete" hidden>刪除目前這筆</button>
+      </div>
+      <div class="storenote" id="storenote"></div>
+    </div>
+  </section>
+
+  <section class="panel"><div class="panel-body">
+    <details>
+      <summary>閾值出處</summary>
+      <p style="font-size:12.5px;color:var(--ink-faint);margin:12px 0 0">
+        <span class="nonruth">橘色</span>表示<strong style="color:var(--ink-soft)">非 Rutherford</strong> 的來源。</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>數值</th><th>出處</th></tr></thead>
+        <tbody id="thresholds"></tbody>
+      </table></div>
+    </details>
+  </div></section>
+
+  <footer>
+    <strong>這個工具做不到的事</strong>
+    <ul>
+      <li><strong>判狹窄。</strong>狹窄閾值全是用 PSV 訂的，這裡算的是 TAMV，兩者差 2–3 倍，不能互換。</li>
+      <li><strong>寫臨床綜合。</strong>把「阻塞段 + 流量落差 + 高流量」串成一段判讀需要判斷，也需要知道病人的症狀。</li>
+      <li><strong>分辨「數字抄錯」和「病人真的異常」。</strong>它只會說對不上，不會說是哪一種。</li>
+    </ul>
+    <p style="margin-top:12px">單一 HTML 檔，完全離線運作，不連任何伺服器。
+      個人計算輔助工具，非經驗證的醫療器材。臨床決策以主治醫師判斷為準。</p>
+  </footer>
+</div>
+
+<div id="print-view"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // =====================================================================
+  // 閾值與出處。非 Rutherford 的一律標出來源名稱——使用者的主要教材是
+  // Rutherford，他要能一眼分辨哪些是教科書說的、哪些不是。
+  // =====================================================================
+  var SOURCES = [
+    ["生理性成熟","≥5 mm 且 ≥500 mL/min","Rutherford ch177",true],
+    ["避免 recirculation","650–1000 mL/min","Rutherford ch177",true],
+    ["AVG 轉診閾值","≤600 mL/min 或掉 >25%","KDOQI 2019",false],
+    ["AVF 低流量閾值","Rutherford：更低，未精確定義","Rutherford ch177",true],
+    ["AVF 的實際使用數字","<500 預測失能；轉診 <400–500 mL/min","Saati, Cardiovasc Diagn Ther",false],
+    ["高流量（steal）","自體 >800、人工 >1200 mL/min","Rutherford ch178",true],
+    ["High-output CHF","Qa/CO >0.3","Rutherford ch178，引 Abassi",true],
+    ["另一常用門檻","Qa ≥2000 mL/min","Basile",false],
+    ["動脈瘤定義",">18 mm 或 >3× 成熟直徑","Rutherford ch178",true],
+    ["肱動脈減流考量",">8–9 mm","PMC5024883",false],
+    ["狹窄：AVG","PSV ratio >2.0","Rutherford ch177",true],
+    ["狹窄：依部位","吻合口 ≥3:1、瘻管內 ≥2:1；PSV >400 cm/s","Saati, Cardiovasc Diagn Ther",false],
+    ["Doppler 角度","≤60°；差 5° → 15% 誤差","Rutherford ch22",true],
+    ["量 Qa 的位置","肱動脈中段，避開狹窄／鈣化／彎曲，取三次","Saati, Cardiovasc Diagn Ther",false],
+    ["流速量錯的主因","紊流；肱動脈早期分叉時在分叉上游量","法國血管醫學會標準化方法",false],
+    ["流量公式","Q = TAMV × 截面積 × 60","體積流率的定義，非任何指引主張",false]
+  ];
+
+  var ROLES = [["inflow","inflow 供血動脈"],["anastomosis","anastomosis 吻合口"],
+               ["access","access 通路本體"],["outflow","outflow 流出靜脈"]];
+  var ROLE_ZH = {inflow:"供血動脈",anastomosis:"吻合口",access:"通路本體",outflow:"流出靜脈"};
+
+  var SAMPLE = [
+    {name:"Brachial A",role:"inflow",d:7.6,v:129,qlo:3056,qhi:3211},
+    {name:"Anastomosis",role:"anastomosis",d:7,v:190,qlo:2589,qhi:3991},
+    {name:"AVF prox",role:"access",d:5.6,v:143,qlo:2552,qhi:2851},
+    {name:"AVF mid",role:"access",d:15,v:25,qlo:2541,qhi:2556},
+    {name:"AVF distal",role:"access",d:6.9,v:87,qlo:1698,qhi:1958},
+    {name:"Axillary v",role:"outflow",d:13,v:18,qlo:1067,qhi:1480}
+  ];
+
+  var STORE_KEY = "avaccess.cases.v1";
+
+  var state = {type:"AVF", rows:[], unverified:false, caseId:null,
+               photo:null, photoSrc:null, compare:false, zoom:100, cases:[]};
+  var rowsEl, uid = 0;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function num(x){ var n = parseFloat(x); return isFinite(n) && n > 0 ? n : null; }
+  function fmt(n,dp){ return n==null?"—":Number(n).toLocaleString("en-US",
+    {minimumFractionDigits:dp||0,maximumFractionDigits:dp||0}); }
+  function fmtRange(lo,hi,dp){
+    if(lo==null&&hi==null) return "—";
+    if(lo==null) return fmt(hi,dp);
+    if(hi==null||lo===hi) return fmt(lo,dp);
+    return fmt(lo,dp)+"–"+fmt(hi,dp);
+  }
+  function toast(msg,bad){
+    var t=$("toast"); t.textContent=msg;
+    t.style.color = bad?"var(--flag)":"var(--ok)";
+    t.hidden=false; setTimeout(function(){t.hidden=true;},3000);
+  }
+
+  // =====================================================================
+  // 計算。Q = TAMV × 截面積 × 60 是體積流率的定義，不是任何指引的建議。
+  // =====================================================================
+  function area(dmm){ return Math.PI * Math.pow(dmm/20, 2); }
+  function flowOf(dmm,v){ return area(dmm) * v * 60; }
+  function diaOf(q,v){
+    if(!q||!v) return null;
+    var a = q/(v*60);
+    return a>0 ? 2*Math.sqrt(a/Math.PI)*10 : null;
+  }
+
+  function analyse(){
+    var co = num($("co").value), matd = num($("matd").value);
+    var cs = state.rows.map(function(r){
+      var d = num(r.data.d), v = num(r.data.v);
+      var a = num(r.data.qlo), b = num(r.data.qhi);
+      var lo = null, hi = null;
+      if(a!=null && b!=null){ lo=Math.min(a,b); hi=Math.max(a,b); }
+      else if(a!=null){ lo=hi=a; } else if(b!=null){ lo=hi=b; }
+      var qc = (d&&v) ? flowOf(d,v) : null;
+      // 報告給的是範圍，所以問的不是「差多少」，而是
+      // 「公式算出的 Q 有沒有落在範圍內」。
+      var dev = null;
+      if(qc!=null && lo!=null){
+        if(qc>=lo && qc<=hi) dev = 0;
+        else if(qc>hi) dev = hi ? (qc-hi)/hi*100 : null;
+        else dev = lo ? (qc-lo)/lo*100 : null;
+      }
+      return {name:(r.data.name||"（未命名）"), role:r.data.role, d:d, v:v,
+              lo:lo, hi:hi, isRange:(lo!=null&&hi!=null&&lo!==hi),
+              qc:qc, dev:dev, diLo:diaOf(lo,v), diHi:diaOf(hi,v), el:r.el};
+    });
+
+    cs.forEach(function(c){ c.grade = grade(c); });
+
+    var out = [];
+    function add(level,mark,text,cite){ out.push({level:level,mark:mark,text:text,cite:cite||""}); }
+
+    if(state.unverified){
+      add("flag","!","數字尚未核對。以下判讀建立在未核對的數字上，先對過再看。");
+    }
+
+    var withQ = cs.filter(function(c){ return c.lo!=null; });
+    var inflow = withQ.filter(function(c){ return c.role==="inflow"; })[0];
+    var anas = withQ.filter(function(c){ return c.role==="anastomosis"; })[0];
+
+    // 只有下游的下限高於上游的上限，才構成真正的物理矛盾。範圍重疊不算。
+    if(anas && inflow && anas.lo > inflow.hi){
+      add("flag","!", anas.name+" 的流量下限（"+fmt(anas.lo)+"）高於上游 "+inflow.name+
+        " 的上限（"+fmt(inflow.hi)+"）。物理上不可能，判定為吻合口紊流造成的高估。"+
+        "標準做法是在肱動脈中段量 Qa、避開狹窄鈣化與彎曲、取三次。",
+        "Saati, Cardiovasc Diagn Ther — 非 Rutherford");
+    }
+
+    var body = withQ.filter(function(c){ return c.role==="access"||c.role==="outflow"; });
+    if(body.length>=2){
+      var f=body[0], l=body[body.length-1];
+      var loGap=f.lo-l.hi, hiGap=f.hi-l.lo;
+      var base=(f.lo+f.hi)/2;
+      var pct = base ? ((loGap+hiGap)/2)/base*100 : 0;
+      if(Math.abs(pct)>=15){
+        add("warn","≠","通路本體到流出道"+(pct>0?"遞減":"遞增")+" "+
+          fmtRange(Math.abs(loGap),Math.abs(hiGap))+" mL/min（約 "+Math.round(Math.abs(pct))+
+          "%）。血流不會憑空消失，這段落差必須有交代：側枝分流、阻塞段繞道，或量測條件不一致。");
+      }
+    }
+
+    var qaSrc = inflow || withQ.filter(function(c){ return c.role==="access"; })[0];
+    if(qaSrc){
+      var lo=qaSrc.lo, hi=qaSrc.hi, isG=(state.type==="AVG");
+      var lowCut = isG?600:500, highCut = isG?1200:800;
+      add("ok","Qa","代表性 Qa 取自 "+qaSrc.name+"："+fmtRange(lo,hi)+" mL/min");
+      if(hi<lowCut) add("flag","▼","整段低於 "+state.type+" 的 "+lowCut+" mL/min 閾值 → 失效風險。","Rutherford ch177");
+      else if(lo<lowCut) add("warn","▼","範圍跨過 "+lowCut+" mL/min 閾值，建議重測釐清。","Rutherford ch177");
+      if(hi<650) add("warn","▼","低於 650 mL/min，泵速 400–450 時可能 recirculation。","Rutherford ch177");
+      if(lo>highCut) add("flag","▲","整段超過 "+state.type+" 的高流量閾值 "+highCut+" mL/min → 評估 steal。","Rutherford ch178");
+      else if(hi>highCut) add("warn","▲","範圍跨過高流量閾值 "+highCut+" mL/min。","Rutherford ch178");
+      if(lo>=2000) add("flag","▲","≥2000 mL/min，high-output CHF 的常用門檻。","Basile — 非 Rutherford");
+      if(co){
+        var rLo=lo/(co*1000), rHi=hi/(co*1000);
+        var rs = Math.abs(rLo-rHi)<0.005 ? rLo.toFixed(2) : rLo.toFixed(2)+"–"+rHi.toFixed(2);
+        if(rHi>0.3) add("flag","÷","Qa/CO = "+rs+" → >0.30，high-output CHF 風險上升。","Rutherford ch178，引 Abassi");
+        else add("ok","÷","Qa/CO = "+rs+"（≤0.30）");
+      } else {
+        add("warn","?","未填心輸出量，算不出 Qa/CO——要判 CHF 風險需補心超。");
+      }
+    }
+
+    cs.forEach(function(c){
+      if(!c.d) return;
+      if(c.role==="inflow" && c.d>8){
+        add("warn","▲",c.name+" 管徑 "+c.d+" mm >8–9 mm，高流量通路可考慮減流手術。","PMC5024883 — 非 Rutherford");
+      }
+      // 動脈瘤標準是針對通路本體訂的。流出道靜脈在高流量下擴張屬預期，
+      // 套上去只會製造假警報。
+      if(c.role!=="access") return;
+      if(c.d>18){
+        add("flag","◉",c.name+" 管徑 "+c.d+" mm >18 mm，符合動脈瘤定義。","Rutherford ch178");
+      } else if(c.d>=10){
+        if(matd && c.d>3*matd) add("flag","◉",c.name+" 管徑 "+c.d+" mm >3× 成熟直徑（"+matd+" mm），符合動脈瘤定義。","Rutherford ch178");
+        else if(matd) add("ok","◉",c.name+" 管徑 "+c.d+" mm：擴張，但未達 18 mm 也未達 3× 成熟直徑，不符動脈瘤定義。","Rutherford ch178");
+        else add("warn","◉",c.name+" 管徑 "+c.d+" mm：明顯擴張但未達 18 mm。要判「3 倍」那一關需要成熟時管徑——沒有就不要硬判。","Rutherford ch178");
+      }
+      if(c.v && c.d>=10 && c.v<30){
+        add("warn","~",c.name+" 在 "+c.d+" mm 的擴張段只有 "+c.v+" cm/s。流速低代表血流滯留，是血栓形成的危險因子。");
+      }
+    });
+
+    if(withQ.length){
+      add("warn","PSV","以上全部基於 TAMV。狹窄閾值需要 PSV（吻合口 ratio ≥3:1、瘻管內 ≥2:1、PSV >400 cm/s），這裡判不了狹窄——要回頭請技術員調 PSV/EDV。",
+        "Saati, Cardiovasc Diagn Ther — 非 Rutherford");
+    }
+
+    return {rows:cs, walk:withQ.map(function(c){return {name:c.name,low:c.lo,high:c.hi};}),
+            findings:out, co:co, matd:matd};
+  }
+
+  function grade(c){
+    if(c.dev==null) return {level:"empty",label:"",sign:""};
+    if(c.dev===0) return {level:"ok", label:c.isRange?"落在報告範圍內":"一致，可信",
+                          sign:c.isRange?"範圍內":"0%"};
+    var a=Math.abs(c.dev);
+    var sign=(c.dev>0?"+":"−")+Math.round(a)+"%";
+    // 吻合口紊流嚴重，流量本來就不可靠，放寬到 20%
+    if(c.role==="anastomosis"){
+      return a<20 ? {level:"ok",label:"吻合口紊流，此範圍正常",sign:sign}
+                  : {level:"warn",label:"即使算上紊流仍偏大",sign:sign};
+    }
+    if(a<10) return {level:"ok",label:"一致，可信",sign:sign};
+    if(a<20) return {level:"warn",label:"誤差範圍，勿當關鍵證據",sign:sign};
+    return {level:"flag",label:"不一致 — 先確認原始數字",sign:sign};
+  }
+
+  // =====================================================================
+  // 列與輸入
+  // =====================================================================
+  function makeRow(seed){
+    var id="r"+(++uid);
+    var d={name:seed.name||"", role:seed.role||"access",
+      d:seed.d==null?"":seed.d, v:seed.v==null?"":seed.v,
+      qlo:seed.qlo==null?"":seed.qlo, qhi:seed.qhi==null?"":seed.qhi};
+    var el=document.createElement("div");
+    el.className="row role-"+d.role;
+    var opts=ROLES.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>';}).join("");
+    el.innerHTML=
+      '<div class="row-ord"><button type="button" data-act="up" aria-label="上移">&#9650;</button>'+
+      '<button type="button" data-act="down" aria-label="下移">&#9660;</button></div>'+
+      '<div class="field f-name"><label for="'+id+'n">位置</label>'+
+        '<input type="text" id="'+id+'n" data-k="name" placeholder="例 AVF mid"></div>'+
+      '<div class="field f-role"><label for="'+id+'r">角色</label>'+
+        '<select id="'+id+'r" data-k="role">'+opts+'</select></div>'+
+      '<div class="field f-d"><label for="'+id+'d">D (mm)</label>'+
+        '<input type="number" id="'+id+'d" data-k="d" step="0.1" min="0" inputmode="decimal"></div>'+
+      '<div class="field f-tamv"><label for="'+id+'v">TAMV</label>'+
+        '<input type="number" id="'+id+'v" data-k="v" step="1" min="0" inputmode="decimal"></div>'+
+      '<div class="field f-qlo"><label for="'+id+'l">Q 低</label>'+
+        '<input type="number" id="'+id+'l" data-k="qlo" step="1" min="0" inputmode="decimal"></div>'+
+      '<div class="field f-qhi"><label for="'+id+'h">Q 高</label>'+
+        '<input type="number" id="'+id+'h" data-k="qhi" step="1" min="0" inputmode="decimal"></div>'+
+      '<div class="readout empty">輸入 D、TAMV 與 Q</div>'+
+      '<button type="button" class="kill" data-act="kill" aria-label="刪除這段">&times;</button>';
+
+    ["name","role","d","v","qlo","qhi"].forEach(function(k){
+      el.querySelector('[data-k="'+k+'"]').value = d[k];
+    });
+
+    var entry={data:d, el:el};
+    el.addEventListener("input",function(e){
+      var k=e.target.getAttribute("data-k"); if(!k) return;
+      d[k]=e.target.value;
+      if(k==="role") el.className="row role-"+d.role;
+      render();
+    });
+    el.addEventListener("click",function(e){
+      var act=e.target.getAttribute("data-act"); if(!act) return;
+      var i=state.rows.indexOf(entry);
+      if(act==="kill"){ state.rows.splice(i,1); el.remove(); }
+      else if(act==="up"&&i>0) swap(i,i-1);
+      else if(act==="down"&&i<state.rows.length-1) swap(i,i+1);
+      render();
+    });
+    return entry;
+  }
+
+  function swap(i,j){
+    var t=state.rows[i]; state.rows[i]=state.rows[j]; state.rows[j]=t;
+    state.rows.forEach(function(r){ rowsEl.appendChild(r.el); });
+  }
+  function addRow(seed){ var e=makeRow(seed||{}); state.rows.push(e); rowsEl.appendChild(e.el); }
+  function loadRows(list){ rowsEl.innerHTML=""; state.rows=[]; (list||[]).forEach(addRow); }
+
+  function setType(t){
+    state.type=t;
+    $("btn-avf").setAttribute("aria-pressed",String(t==="AVF"));
+    $("btn-avg").setAttribute("aria-pressed",String(t==="AVG"));
+    render();
+  }
+
+  var lastResult = null;
+
+  function render(){
+    var res = analyse();
+    lastResult = res;
+    res.rows.forEach(function(c){
+      var el=c.el.querySelector(".readout"), g=c.grade;
+      if(g.level==="empty"){
+        el.className="readout empty";
+        el.textContent = c.qc!=null ? "公式 Q "+fmt(c.qc)+" — 填 Q 才能比對" : "輸入 D、TAMV 與 Q";
+        return;
+      }
+      el.className="readout "+g.level;
+      el.textContent = g.sign+"  "+g.label+"  ·  公式 "+fmt(c.qc)+
+        "  ·  反推 D "+fmtRange(c.diLo,c.diHi,1)+" mm";
+    });
+
+    $("walk").innerHTML = res.walk.length>=2
+      ? res.walk.map(function(w){return "<b>"+esc(w.name)+"</b> "+fmtRange(w.low,w.high);}).join("  →  ")
+      : '<span style="color:var(--ink-faint)">至少填兩段的報告 Q，才看得出流量走勢</span>';
+
+    $("findings").innerHTML = res.findings.length
+      ? res.findings.map(function(f){
+          return '<li class="'+f.level+'"><span class="mark">'+esc(f.mark)+'</span><span>'+
+            esc(f.text)+(f.cite?' <cite>（'+esc(f.cite)+'）</cite>':"")+'</span></li>';
+        }).join("")
+      : '<li class="ok"><span class="mark">·</span><span>填入測值後，判讀會出現在這裡。</span></li>';
+  }
+
+  // =====================================================================
+  // 照片與對照檢視
+  // =====================================================================
+  function setPhoto(dataUrl){
+    state.photo = dataUrl || null;
+    state.photoSrc = state.photo;
+    var t=$("thumb");
+    if(state.photo){
+      t.src=state.photo; t.hidden=false; t.classList.remove("big");
+      $("drop-photo").hidden=false; $("compare").hidden=false;
+      $("compare-img").src=state.photo;
+      if(!state.compare) setCompare(true);
+    } else {
+      t.hidden=true; t.removeAttribute("src");
+      $("drop-photo").hidden=true; $("compare").hidden=true;
+      $("compare-img").removeAttribute("src");
+      setCompare(false);
+    }
+  }
+  function setCompare(on){
+    state.compare = !!on;
+    $("compare-wrap").classList.toggle("on", state.compare);
+    $("compare-pane").hidden = !state.compare;
+    $("compare").textContent = state.compare ? "收起照片" : "對照照片";
+  }
+  function setZoom(z){
+    state.zoom = Math.max(50, Math.min(400, z));
+    $("compare-img").style.width = state.zoom + "%";
+  }
+
+  // 手機／相機原圖動輒 5–10 MB。瀏覽器的 localStorage 只有幾 MB，
+  // 所以存進去之前一定要縮，否則存個兩三筆就滿了。
+  function downscale(file, maxDim, quality){
+    return new Promise(function(resolve){
+      if(typeof createImageBitmap !== "function"){ resolve(null); return; }
+      createImageBitmap(file, {imageOrientation:"from-image"}).then(function(bmp){
+        var scale = Math.min(1, maxDim/Math.max(bmp.width, bmp.height));
+        var w = Math.round(bmp.width*scale), h = Math.round(bmp.height*scale);
+        var cv = document.createElement("canvas");
+        cv.width=w; cv.height=h;
+        cv.getContext("2d").drawImage(bmp,0,0,w,h);
+        if(bmp.close) bmp.close();
+        resolve(cv.toDataURL("image/jpeg", quality));
+      }).catch(function(){ resolve(null); });
+    });
+  }
+
+  // =====================================================================
+  // 案例庫（localStorage）
+  // =====================================================================
+  function storeAvailable(){
+    try{
+      localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true;
+    }catch(e){ return false; }
+  }
+
+  function loadCases(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      state.cases = raw ? JSON.parse(raw) : [];
+      if(!Array.isArray(state.cases)) state.cases = [];
+    }catch(e){ state.cases = []; }
+  }
+
+  function persist(){
+    localStorage.setItem(STORE_KEY, JSON.stringify(state.cases));
+  }
+
+  function bytesUsed(){
+    try{ return (localStorage.getItem(STORE_KEY)||"").length; }catch(e){ return 0; }
+  }
+
+  function currentCase(){
+    return {
+      id: state.caseId || ("c"+Date.now()+Math.random().toString(36).slice(2,7)),
+      label: $("label").value.trim(),
+      exam_date: $("exam-date").value,
+      access_type: state.type,
+      co: $("co").value ? Number($("co").value) : null,
+      matd: $("matd").value ? Number($("matd").value) : null,
+      verified: !state.unverified,
+      photo: state.photo || null,
+      updated: new Date().toISOString().slice(0,19),
+      segments: state.rows.map(function(r){
+        var d=r.data;
+        return {name:d.name, role:d.role,
+          d:d.d===""?null:Number(d.d), v:d.v===""?null:Number(d.v),
+          qlo:d.qlo===""?null:Number(d.qlo), qhi:d.qhi===""?null:Number(d.qhi)};
+      })
+    };
+  }
+
+  function saveCase(){
+    if(!storeAvailable()){
+      toast("瀏覽器不讓這個頁面存資料（可能是無痕模式）",true); return;
+    }
+    var c = currentCase();
+    var i = state.cases.findIndex(function(x){ return x.id===c.id; });
+    var backup = state.cases.slice();
+    if(i>=0) state.cases[i]=c; else state.cases.unshift(c);
+
+    try{
+      persist();
+    }catch(e){
+      // localStorage 滿了——照片是唯一會大到撐爆的東西，所以先丟照片再試。
+      state.cases = backup;
+      var noPhoto = Object.assign({}, c, {photo:null});
+      var j = state.cases.findIndex(function(x){ return x.id===c.id; });
+      if(j>=0) state.cases[j]=noPhoto; else state.cases.unshift(noPhoto);
+      try{
+        persist();
+        state.caseId = c.id;
+        refreshCases();
+        toast("空間不足，已存數字但沒存照片（照片仍在畫面上，PDF 也印得到）",true);
+        return;
+      }catch(e2){
+        state.cases = backup;
+        toast("儲存失敗：瀏覽器空間已滿，請先匯出備份再刪掉舊案例",true);
+        return;
+      }
+    }
+    state.caseId = c.id;
+    $("delete").hidden = false;
+    refreshCases();
+    toast("已存在下面的「我的案例」"+(c.photo?"，含照片":""));
+  }
+
+  function refreshCases(){
+    var el=$("caselist");
+    if(!storeAvailable()){
+      $("store-warning").innerHTML='<div class="grow"><b>這個瀏覽器不讓本頁存資料。</b>'+
+        '計算與 PDF 都能用，但「我的案例」不會留下來。無痕視窗常見這種情況。</div>';
+      $("store-warning").hidden=false;
+    }
+    if(!state.cases.length){
+      el.innerHTML='<div class="empty-note">還沒有存過案例。按右上角「儲存」就會出現在這裡。</div>';
+    } else {
+      el.innerHTML = state.cases.map(function(c){
+        return '<div class="caseitem'+(c.id===state.caseId?" active":"")+'" data-id="'+esc(c.id)+'">'+
+          '<span class="d">'+esc(c.exam_date||"—")+'</span>'+
+          '<span class="l">'+esc(c.label||"（未命名）")+'</span>'+
+          '<span class="t">'+esc(c.access_type||"")+'</span>'+
+          (c.photo?'<span class="t">📷</span>':"")+
+          (c.verified?"":'<span class="unv">未核對</span>')+'</div>';
+      }).join("");
+    }
+    var kb = Math.round(bytesUsed()/1024);
+    $("storenote").textContent = "共 "+state.cases.length+" 筆，佔用約 "+kb+
+      " KB（存在這台電腦的瀏覽器裡，不會上傳任何地方）";
+  }
+
+  function openCase(id){
+    var c = state.cases.filter(function(x){ return x.id===id; })[0];
+    if(!c) return;
+    state.caseId = c.id;
+    state.unverified = !c.verified;
+    $("label").value = c.label||"";
+    $("exam-date").value = c.exam_date||"";
+    $("co").value = c.co==null?"":c.co;
+    $("matd").value = c.matd==null?"":c.matd;
+    loadRows(c.segments||[]);
+    setType((c.access_type||"AVF").toUpperCase()==="AVG"?"AVG":"AVF");
+    setPhoto(c.photo||null);
+    $("delete").hidden = false;
+    refreshCases();
+    render();
+    toast("已載入");
+  }
+
+  function newCase(){
+    state.caseId=null; state.unverified=false;
+    $("label").value=""; $("exam-date").value=new Date().toISOString().slice(0,10);
+    $("co").value=""; $("matd").value="";
+    $("delete").hidden=true;
+    setPhoto(null);
+    $("shot-status").textContent="附上照片後可以開「對照照片」，一邊看一邊打。";
+    loadRows([{role:"inflow"},{role:"anastomosis"},{role:"access"},{role:"outflow"}]);
+    setType("AVF");
+    refreshCases();
+  }
+
+  // =====================================================================
+  // 匯出／匯入（純前端，file:// 也能用）
+  // =====================================================================
+  function download(filename, text){
+    var blob = new Blob([text], {type:"application/json;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  }
+
+  // =====================================================================
+  // Markdown 與列印
+  // =====================================================================
+  function reportLines(){
+    var res = lastResult || analyse();
+    var L=["# AV Access duplex 驗算",""];
+    if(state.unverified) L.push("> ⚠️ 數字尚未核對。","");
+    if($("label").value) L.push("案例："+$("label").value);
+    if($("exam-date").value) L.push("檢查日期："+$("exam-date").value);
+    L.push("通路型別："+state.type);
+    if(res.co) L.push("心輸出量："+res.co+" L/min");
+    if(res.matd) L.push("成熟時管徑："+res.matd+" mm");
+    L.push("","## 一致性驗算","",
+      "| 段落 | 角色 | D (mm) | TAMV | 報告 Q 範圍 | 公式 Q | 偏差 | 反推 D | 判讀 |",
+      "|---|---|---|---|---|---|---|---|---|");
+    res.rows.forEach(function(c){
+      L.push("| "+c.name+" | "+c.role+" | "+(c.d||"—")+" | "+(c.v||"—")+" | "+
+        fmtRange(c.lo,c.hi)+" | "+fmt(c.qc)+" | "+(c.grade.sign||"—")+" | "+
+        fmtRange(c.diLo,c.diHi,1)+" | "+(c.grade.label||"—")+" |");
+    });
+    if(res.walk.length>=2){
+      L.push("","## 流量走勢","",
+        res.walk.map(function(w){ return w.name+" "+fmtRange(w.low,w.high); }).join(" → "));
+    }
+    L.push("","## 判讀","");
+    res.findings.forEach(function(f){ L.push("- "+f.text+(f.cite?"（"+f.cite+"）":"")); });
+    L.push("","---","由 AV Access 驗算台產生。狹窄判讀與臨床綜合不含在內。");
+    return L.join("\n");
+  }
+
+  function buildPrintView(){
+    var res = lastResult || analyse();
+    var H=[];
+    H.push('<div class="pv-head"><h1>AV Access Duplex 驗算報告</h1><div class="pv-meta">');
+    if($("label").value) H.push("<span>案例："+esc($("label").value)+"</span>");
+    if($("exam-date").value) H.push("<span>檢查日期："+esc($("exam-date").value)+"</span>");
+    H.push("<span>通路型別："+esc(state.type)+"</span>");
+    if(res.co) H.push("<span>心輸出量："+res.co+" L/min</span>");
+    if(res.matd) H.push("<span>成熟時管徑："+res.matd+" mm</span>");
+    H.push("<span>列印："+new Date().toLocaleDateString("zh-TW")+"</span></div></div>");
+
+    if(state.unverified){
+      H.push('<div class="pv-unverified">⚠ 數字尚未逐格核對。本頁判讀建立在未核對的數字上。</div>');
+    }
+
+    H.push("<h2>一致性驗算</h2><table><thead><tr>"+
+      "<th>段落</th><th>角色</th><th>D (mm)</th><th>TAMV (cm/s)</th><th>報告 Q 範圍</th>"+
+      "<th>公式 Q</th><th>偏差</th><th>反推 D (mm)</th><th>判讀</th></tr></thead><tbody>");
+    res.rows.forEach(function(c){
+      H.push("<tr><td>"+esc(c.name)+"</td><td>"+esc(ROLE_ZH[c.role]||c.role)+"</td>"+
+        '<td class="n">'+(c.d==null?"—":c.d)+"</td>"+
+        '<td class="n">'+(c.v==null?"—":c.v)+"</td>"+
+        '<td class="n">'+fmtRange(c.lo,c.hi)+"</td>"+
+        '<td class="n">'+fmt(c.qc)+"</td>"+
+        '<td class="n">'+(c.grade.sign||"—")+"</td>"+
+        '<td class="n">'+fmtRange(c.diLo,c.diHi,1)+"</td>"+
+        "<td>"+esc(c.grade.label||"—")+"</td></tr>");
+    });
+    H.push("</tbody></table>");
+
+    if(res.walk.length>=2){
+      H.push('<h2>沿血流方向的流量走勢 (mL/min)</h2><div class="pv-walk">'+
+        res.walk.map(function(w){ return esc(w.name)+" "+fmtRange(w.low,w.high); }).join("  →  ")+"</div>");
+    }
+
+    H.push('<h2>判讀</h2><ul class="pv-find">');
+    res.findings.forEach(function(f){
+      H.push('<li class="'+f.level+'" data-mark="'+esc(f.mark)+'">'+esc(f.text)+
+        (f.cite?' <cite>（'+esc(f.cite)+'）</cite>':"")+"</li>");
+    });
+    H.push("</ul>");
+
+    if(state.photoSrc){
+      H.push('<div class="pv-photo"><h2>原始報告照片</h2><img src="'+esc(state.photoSrc)+'" alt="原始報告照片"></div>');
+    }
+
+    H.push('<div class="pv-foot"><b>閱讀本頁前要知道的事：</b>所有數值基於 TAMV。'+
+      "狹窄閾值是用 PSV 訂的（吻合口 ratio ≥3:1、瘻管內 ≥2:1、PSV &gt;400 cm/s；"+
+      "Saati, Cardiovasc Diagn Ther — 非 Rutherford），本頁判不了狹窄。"+
+      "流量公式 Q = TAMV × 截面積 × 60 是體積流率的定義，不是任何指引的建議。"+
+      "未標註來源的閾值出自 Rutherford。<br>"+
+      "個人計算輔助工具，非經驗證的醫療器材。臨床決策以主治醫師判斷為準。</div>");
+
+    $("print-view").innerHTML = H.join("");
+  }
+
+  // =====================================================================
+  // 綁定
+  // =====================================================================
+  function init(){
+    rowsEl = $("rows");
+
+    $("thresholds").innerHTML = SOURCES.map(function(s){
+      return "<tr><td>"+esc(s[0])+'</td><td class="num">'+esc(s[1])+"</td><td><cite"+
+        (s[3]?"":' class="nonruth"')+">"+esc(s[2])+(s[3]?"":" — 非 Rutherford")+"</cite></td></tr>";
+    }).join("");
+
+    $("add").addEventListener("click",function(){ addRow({}); render(); });
+    $("btn-avf").addEventListener("click",function(){ setType("AVF"); });
+    $("btn-avg").addEventListener("click",function(){ setType("AVG"); });
+    ["co","matd"].forEach(function(id){ $(id).addEventListener("input",render); });
+
+    $("newcase").addEventListener("click",newCase);
+    $("save").addEventListener("click",saveCase);
+
+    $("delete").addEventListener("click",function(){
+      if(!state.caseId || !confirm("確定刪除這筆？無法復原。")) return;
+      state.cases = state.cases.filter(function(c){ return c.id!==state.caseId; });
+      try{ persist(); }catch(e){}
+      newCase(); toast("已刪除");
+    });
+
+    $("caselist").addEventListener("click",function(e){
+      var item=e.target.closest(".caseitem"); if(!item) return;
+      openCase(item.getAttribute("data-id"));
+    });
+
+    $("sample").addEventListener("click",function(){
+      state.caseId=null; state.unverified=false; $("delete").hidden=true;
+      $("label").value="範例（本頁說明用）";
+      loadRows(SAMPLE); setType("AVF");
+    });
+
+    $("photo").addEventListener("change",async function(){
+      var input=$("photo"), file=input.files&&input.files[0];
+      input.value="";
+      if(!file) return;
+      $("shot-status").textContent="處理圖片中…";
+      var dataUrl = await downscale(file, 1568, 0.85);
+      if(!dataUrl){ $("shot-status").textContent="這個瀏覽器無法處理圖片，請換一張或改用較新的瀏覽器。"; return; }
+      setPhoto(dataUrl);
+      $("shot-status").textContent = "照片已附上（約 "+Math.round(dataUrl.length/1400)+
+        " KB）。按「對照照片」邊看邊打；存檔與 PDF 都會帶著它。";
+    });
+
+    $("drop-photo").addEventListener("click",function(){
+      setPhoto(null);
+      $("shot-status").textContent="照片已移除。按「儲存」才會真的從案例裡拿掉。";
+    });
+
+    $("thumb").addEventListener("click",function(){ this.classList.toggle("big"); });
+    $("compare").addEventListener("click",function(){ setCompare(!state.compare); });
+    $("compare-pane").addEventListener("click",function(e){
+      var z=e.target.getAttribute("data-zoom"); if(!z) return;
+      if(z==="0") setZoom(100); else setZoom(state.zoom + (z==="+"?40:-40));
+    });
+
+    $("copy").addEventListener("click",function(){
+      var md=reportLines();
+      function fallback(){
+        var ta=document.createElement("textarea");
+        ta.value=md; ta.style.position="fixed"; ta.style.opacity="0";
+        document.body.appendChild(ta); ta.select();
+        try{ document.execCommand("copy"); toast("已複製"); }
+        catch(e){ toast("複製失敗，請手動選取",true); }
+        document.body.removeChild(ta);
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(md).then(function(){ toast("已複製"); }, fallback);
+      } else fallback();
+    });
+
+    $("pdf").addEventListener("click",async function(){
+      buildPrintView();
+      var img = document.querySelector("#print-view img");
+      if(img && !img.complete){
+        $("pdf").disabled=true;
+        await new Promise(function(res){
+          var done=false, fin=function(){ if(!done){ done=true; res(); } };
+          img.addEventListener("load",fin); img.addEventListener("error",fin);
+          setTimeout(fin, 8000);
+        });
+        $("pdf").disabled=false;
+      }
+      setTimeout(function(){ window.print(); }, 60);
+    });
+
+    $("export").addEventListener("click",function(){
+      if(!state.cases.length){ toast("還沒有案例可以匯出",true); return; }
+      download("av-access-備份-"+new Date().toISOString().slice(0,10)+".json",
+        JSON.stringify({version:1, exported:new Date().toISOString(), cases:state.cases}, null, 2));
+      toast("已匯出 "+state.cases.length+" 筆");
+    });
+
+    $("import").addEventListener("change",function(){
+      var input=$("import"), file=input.files&&input.files[0];
+      input.value="";
+      if(!file) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        var data;
+        try{ data=JSON.parse(fr.result); }
+        catch(e){ toast("這不是合法的 JSON 備份檔",true); return; }
+        var incoming = Array.isArray(data) ? data : (data.cases||[]);
+        if(!incoming.length){ toast("備份檔裡沒有案例",true); return; }
+        // 以 id 為準合併：同 id 覆蓋，新 id 加入。不會把現有的洗掉。
+        var byId = {};
+        state.cases.forEach(function(c){ byId[c.id]=c; });
+        var added=0, updated=0;
+        incoming.forEach(function(c){
+          if(!c || !c.id) return;
+          if(byId[c.id]) updated++; else added++;
+          byId[c.id]=c;
+        });
+        state.cases = Object.keys(byId).map(function(k){ return byId[k]; })
+          .sort(function(a,b){ return (b.exam_date||"").localeCompare(a.exam_date||""); });
+        try{
+          persist(); refreshCases();
+          toast("匯入完成：新增 "+added+" 筆、更新 "+updated+" 筆");
+        }catch(e){
+          toast("匯入失敗：瀏覽器空間不足",true);
+        }
+      };
+      fr.readAsText(file, "utf-8");
+    });
+
+    loadCases();
+    newCase();
+  }
+
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>

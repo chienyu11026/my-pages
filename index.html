@@ -38,7 +38,7 @@ footer{margin-top:30px;font-size:13px;color:var(--mute)}
 // 清單：新增網頁時加一筆。icon 可放圖片路徑；color 是沒有圖片時的底色。
 const PAGES = [
  {
-  "group": "生活",
+  "group": "個人",
   "title": "百岳完成圖",
   "desc": "百岳、小百岳、其他路線的完成紀錄與地圖，每月自動推薦適合的路線。",
   "href": "hiking/",
@@ -46,12 +46,35 @@ const PAGES = [
   "updated": "2026/12/07"
  },
  {
-  "group": "生活",
+  "group": "個人",
   "title": "我的世界地圖",
   "desc": "去過的國家與每趟旅行，還有桃園、小港直飛的航點。",
   "href": "world/",
   "color": "#3f8f7a",
   "updated": "2026/12/07"
+ },
+ {
+  "group": "個人",
+  "title": "Google 地圖收藏",
+  "desc": "Google 地圖已儲存的地點，依地區、類別篩選（登入後可整理）。",
+  "href": "https://chienyu11026.github.io/my-saved-places/",
+  "icon": "icons/maplist.png"
+ },
+ {
+  "group": "工作",
+  "title": "AV Access 驗算台",
+  "desc": "洗腎血管通路 duplex 報告逐段抄錄、流量驗算、對照閾值。案例只存在這台裝置。",
+  "href": "av-access/",
+  "color": "#2f6fc0",
+  "updated": "2026/09/17"
+ },
+ {
+  "group": "工作",
+  "title": "TAAD 術前風險評估",
+  "desc": "急性 A 型主動脈剝離術前風險（GERAADA 等），可產生病歷文字。紀錄只存在這台裝置。",
+  "href": "taad/",
+  "color": "#5a6fb0",
+  "updated": "2026/09/13"
  }
 ];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

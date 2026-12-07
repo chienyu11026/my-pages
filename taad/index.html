@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TAAD 術前風險評估工具 v2.5-offline (offline)</title>
+<style>
+:root{
+  --ink:#1b1f24; --ink2:#4a5560; --line:#d8dee6; --bg:#f6f8fa; --card:#fff;
+  --accent:#0b6a8f; --accentbg:#e7f2f7;
+  --low:#1f7a4d; --lowbg:#e6f4ec;
+  --mid:#a86a00; --midbg:#fdf1dd;
+  --high:#a32020; --highbg:#fbe9e9;
+  --warn:#8a5a00; --warnbg:#fff6e0;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Roboto,sans-serif;
+     background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:14px}
+h1{font-size:19px;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:12.5px}
+.disc{margin-top:10px;background:var(--warnbg);border-left:4px solid var(--warn);padding:9px 12px;border-radius:0 5px 5px 0;font-size:12.5px;color:#5a3d00}
+.cols{display:grid;grid-template-columns:1fr 400px;gap:14px;align-items:start}
+@media (max-width:1000px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:13px 16px;margin-bottom:12px}
+.card > h2{font-size:14px;margin:0 0 11px;padding-bottom:7px;border-bottom:2px solid var(--accent);color:var(--accent);
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card > h2 .en{font-weight:400;font-size:11.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px}
+.row{display:grid;grid-template-columns:200px 1fr;gap:9px;align-items:center;padding:4px 0}
+.row > label{font-size:13px}
+.row > label .en{display:block;font-size:11px;color:var(--ink2)}
+.row.stack{grid-template-columns:1fr;align-items:start}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{
+  width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font-size:13px;font-family:inherit;background:#fff}
+input:focus,select:focus{outline:2px solid var(--accentbg);border-color:var(--accent)}
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+.seg label{border:1px solid var(--line);border-radius:5px;padding:4px 11px;cursor:pointer;font-size:12.5px;background:#fff;user-select:none}
+.seg input{display:none}
+.seg input:checked + span{font-weight:600}
+.seg label:has(input:checked){background:var(--accentbg);border-color:var(--accent);color:var(--accent)}
+.seg label.no:has(input:checked){background:var(--lowbg);border-color:var(--low);color:var(--low)}
+.seg label.yes:has(input:checked){background:var(--highbg);border-color:var(--high);color:var(--high)}
+.seg label.unk:has(input:checked){background:#eceff3;border-color:#8b97a4;color:#4a5560}
+.chk{display:flex;gap:6px;flex-wrap:wrap}
+.chk label{border:1px solid var(--line);border-radius:5px;padding:4px 10px;cursor:pointer;font-size:12.5px;background:#fff}
+.chk label:has(input:checked){background:var(--highbg);border-color:var(--high);color:var(--high);font-weight:600}
+.chk label.none:has(input:checked){background:var(--lowbg);border-color:var(--low);color:var(--low)}
+.chk input{margin-right:4px}
+.pulsegrid{display:grid;grid-template-columns:80px repeat(2,1fr);gap:5px;align-items:center;font-size:12.5px}
+.pulsegrid .hd{font-weight:600;color:var(--ink2);font-size:11.5px;text-align:center}
+.pulsegrid select{padding:4px}
+.hint{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.note{font-size:11.5px;color:var(--warn);background:var(--warnbg);padding:5px 8px;border-radius:4px;margin-top:6px}
+/* results */
+.sticky{position:sticky;top:12px}
+.res{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.res h2{font-size:14px;margin:0 0 10px;padding-bottom:7px;border-bottom:2px solid var(--accent);color:var(--accent)}
+.bigbox{border-radius:7px;padding:12px;margin-bottom:10px;text-align:center;border:2px solid}
+.bigbox .lbl{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;opacity:.85}
+.bigbox .val{font-size:29px;font-weight:700;line-height:1.15;margin:2px 0}
+.bigbox .sub2{font-size:12px;opacity:.9}
+.b-low{background:var(--lowbg);border-color:var(--low);color:var(--low)}
+.b-mid{background:var(--midbg);border-color:var(--mid);color:var(--mid)}
+.b-high{background:var(--highbg);border-color:var(--high);color:var(--high)}
+.b-neutral{background:var(--accentbg);border-color:var(--accent);color:var(--accent)}
+.why{font-size:11.5px;color:var(--ink2);background:var(--bg);border-radius:5px;padding:7px 9px;margin-top:-4px;margin-bottom:10px}
+.why b{color:var(--ink)}
+table.mini{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+table.mini td{padding:3px 4px;border-bottom:1px solid #eef1f4;vertical-align:top}
+table.mini td:first-child{color:var(--ink2);width:52%}
+table.mini td:last-child{text-align:right;font-weight:600}
+.tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;font-weight:600}
+.t-y{background:var(--highbg);color:var(--high)}
+.t-n{background:var(--lowbg);color:var(--low)}
+.t-u{background:#eceff3;color:#5b6672}
+.missing{background:var(--warnbg);border-left:3px solid var(--warn);padding:8px 10px;border-radius:0 5px 5px 0;font-size:12px;margin-top:8px}
+.missing ul{margin:4px 0 0 16px;padding:0}
+.missing li{margin:2px 0}
+button{font-family:inherit;font-size:13px;padding:8px 13px;border-radius:6px;border:1px solid var(--accent);
+  background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.ghost{background:#fff;color:var(--accent)}
+button.danger{background:#fff;color:#a32020;border-color:#d9a0a0}
+.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+textarea#out{width:100%;height:230px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;white-space:pre;overflow:auto}
+details{margin-top:9px;font-size:12px}
+summary{cursor:pointer;color:var(--accent);font-weight:600}
+.geraada-list{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;background:var(--bg);
+  border:1px solid var(--line);border-radius:5px;padding:9px;white-space:pre-wrap;line-height:1.65}
+footer{color:var(--ink2);font-size:11.5px;text-align:center;padding:14px 0 26px}
+/* ---- mode switch ---- */
+.modebar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.modebtn{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:6px;
+  padding:6px 15px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.modebtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.modehint{font-size:12px;color:var(--ink2)}
+.nowbtn{border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:5px;
+  padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap}
+.nowbtn:hover{background:var(--accentbg)}
+.srcb{display:inline-block;font-size:9.5px;font-weight:700;padding:0 4px;border-radius:3px;
+  margin-left:4px;vertical-align:1px;letter-spacing:.3px;white-space:nowrap}
+.s-G{background:#e2edf3;color:#0b6a8f}
+.s-I{background:#eee6f3;color:#6b3fa0}
+.s-P{background:#e6f4ec;color:#1f7a4d}
+.s-S{background:#eaeef2;color:#4a5560}
+.s-R{background:#fdf1dd;color:#a86a00;border:1px dashed #d9b877}
+body.hidesrc .srcb{display:none}
+.qbadge{display:inline-block;background:var(--accentbg);color:var(--accent);border-radius:3px;
+  font-size:10px;font-weight:700;padding:0 4px;margin-left:5px;vertical-align:1px}
+body.quick .row:not([data-q]){display:none}
+body.quick .note,body.quick .hint{display:none}
+body.quick .card.q-empty{display:none}
+body.quick .pulsegrid{display:none}
+body.quick .qbadge{display:none}
+body.quick #fullOnlyNote{display:none}
+body:not(.quick) #quickNote{display:none}
+#quickNote{background:var(--accentbg);border-left:4px solid var(--accent);padding:8px 12px;
+  border-radius:0 5px 5px 0;font-size:12.5px;color:#0a4c66;margin-top:10px}
+/* ---- N/A (未抽) chips ---- */
+.naChip{border:1px solid var(--line);border-radius:5px;padding:4px 10px;cursor:pointer;
+  font-size:12.5px;background:#fff;user-select:none;white-space:nowrap}
+.naChip input{margin-right:4px;vertical-align:-1px}
+.naChip:has(input:checked){background:#eceff3;border-color:#8b97a4;color:#4a5560;font-weight:600}
+input:disabled{background:#f0f2f5;color:#9aa5b1}
+/* ---- zone reference figure ---- */
+.zonefig{margin-top:8px;text-align:center;background:var(--bg);border:1px solid var(--line);
+  border-radius:6px;padding:10px}
+.zonefig img{max-width:100%;height:auto;border-radius:4px}
+.zonefig figcaption{font-size:11.5px;color:var(--ink2);margin-top:6px;line-height:1.5}
+.zonetbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;text-align:left}
+.zonetbl td{padding:2px 5px;border-bottom:1px solid #eef1f4}
+.zonetbl td:first-child{font-weight:700;color:var(--accent);width:34px;text-align:center}
+/* ---- phone ---- */
+@media (max-width:620px){
+  .wrap{padding:10px}
+  .row{grid-template-columns:1fr;gap:4px;padding:7px 0;border-bottom:1px solid #f0f2f5}
+  .row > label{font-size:13.5px;font-weight:600}
+  .seg label,.chk label,.naChip{padding:7px 12px;font-size:13px}
+  .bigbox .val{font-size:26px}
+  .pulsegrid{grid-template-columns:70px repeat(2,1fr)}
+  header{padding:11px 13px}
+  h1{font-size:17px}
+}
+@media print{
+  body{background:#fff;font-size:11px}
+  .noprint{display:none!important}
+  .cols{grid-template-columns:1fr}
+  .card,.res{break-inside:avoid;border:1px solid #999;margin-bottom:8px;padding:8px 10px}
+  .sticky{position:static}
+  @page{size:A4;margin:11mm}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Acute Type A Aortic Dissection — 術前風險評估工具</h1>
+  <div class="sub">GERAADA · Penn classification · IRAD score ｜ v2.5-offline ｜ 快速／完整雙模式 ｜ 離線比對版 2026-09-13 ｜ 表單不自動上傳；按儲存後會保留在此瀏覽器</div>
+  <div class="modebar noprint">
+    <span style="font-size:12.5px;font-weight:600">模式：</span>
+    <button class="modebtn on" id="btnQuick" onclick="setMode('quick')">⚡ 快速模式 Quick</button>
+    <button class="modebtn" id="btnFull" onclick="setMode('full')">📋 完整模式 Full</button>
+    <span class="modehint" id="modeHint">核心欄位優先；缺漏資料不預設為陰性</span>
+  </div>
+  <div id="quickNote"><b>校正重點：</b>Penn 由醫師確認局部缺血與全身循環衰竭；IRAD 使用到院時血壓／休克。GERAADA 可立即離線估算；線上結果為選填，可直接比較差異。</div>
+  <div class="disc"><b>模型用途：</b>IRAD model 1 預測手術後院內死亡；GERAADA 預測術後 30 天死亡；Penn 是缺血分類。數學重現不等於本院臨床驗證。各結果不能平均、不能當作個人保證，也不能單憑分數決定放棄手術。</div>
+</header>
+
+<div class="cols">
+<!-- ================= LEFT: INPUT ================= -->
+<div>
+
+<div class="card">
+  <h2>1. 基本資料與時間軸 <span class="en">Demographics &amp; timeline</span></h2>
+  <div class="row"><label>病歷號 / 代號<span class="en">Chart no. (optional)</span></label><input type="text" id="chart" placeholder="建議填代號，避免可識別資料"></div>
+  <div class="row" data-q><label>年齡 <span class="qbadge">核心</span><span class="en">Age (years)</span></label><input type="number" id="age" min="0" max="120" placeholder="例 62"></div>
+  <div class="row" data-q><label>性別 <span class="qbadge">核心</span><span class="en">Sex</span></label>
+    <div class="seg">
+      <label><input type="radio" name="sex" value="male"><span>男 Male</span></label>
+      <label><input type="radio" name="sex" value="female"><span>女 Female</span></label>
+    </div></div>
+  <div class="row" data-q><label>症狀發作時間<span class="en">Symptom onset</span></label>
+    <div style="display:flex;gap:6px;align-items:center"><input type="datetime-local" id="onset">
+      <button type="button" class="nowbtn noprint" onclick="setNow('onset')">現在 Now</button></div></div>
+  <div class="row" data-q><label>本次紀錄時間<span class="en">Time of assessment</span></label>
+    <div style="display:flex;gap:6px;align-items:center"><input type="datetime-local" id="assess">
+      <button type="button" class="nowbtn noprint" onclick="setNow('assess')">現在 Now</button></div></div>
+  <div class="row" data-q><label>發作至今<span class="en">Onset-to-assessment</span></label><div id="onsetgap" style="font-weight:600">—</div></div>
+  <div class="note">時間軸應記錄，但不是固定每小時累加的個人死亡機率。IRAD 2022（5,611 人）非手術策略組到院後 48 小時死亡 23.7%（平均約 0.5%/小時）；不能用來推算可等待時間。</div>
+</div>
+
+<div class="card">
+  <h2>2. 疼痛性質與病史 <span class="en">Pain character &amp; history</span></h2>
+  <div class="row" data-q><label>突發性胸/背痛<span class="en">Abrupt-onset chest/back pain — 補充症狀，非 IRAD model 1 計分項</span></label>
+    <div class="seg" data-tri="painAbrupt"></div></div>
+  <div class="row" data-q><label>遷移性疼痛 <span class="qbadge">核心</span><span class="en">Migrating pain — IRAD</span></label>
+    <div class="seg" data-tri="painMigrate"></div></div>
+  <div class="row"><label>無痛表現<span class="en">Painless presentation</span></label>
+    <div class="seg" data-tri="painless"></div></div>
+  <div class="row"><label>昏厥<span class="en">Syncope</span></label>
+    <div class="seg" data-tri="syncope"></div></div>
+  <div class="row" data-q><label>過去心臟手術史<span class="en">Previous cardiac surgery — GERAADA；IRAD 另用 AVR 病史</span></label>
+    <div class="seg" data-tri="prevCardiacSx"></div></div>
+  <div class="row" data-q><label>主動脈瓣置換病史 <span class="qbadge">核心</span><span class="en">History of aortic valve replacement — IRAD ★</span></label>
+    <div class="seg" data-tri="avrHx"></div></div>
+  <div class="row"><label>結締組織疾病 / 家族史<span class="en">CTD / family history</span></label>
+    <div class="seg" data-tri="ctd"></div></div>
+</div>
+
+<div class="card">
+  <h2>3. 血行動力學與復甦 <span class="en">Haemodynamics &amp; resuscitation</span></h2><div class="row" data-q><label>初始局部器官缺血是否成立<span class="en">Penn B：確認臨床器官缺血並記錄依據；2025 ERTAAD 採臨床操作定義，不強制 CT 證實分支阻塞</span></label><div class="seg" data-tri="pennLocal"></div></div><div class="row" data-q><label>IRAD 到院時代表性 SBP<span class="en">mmHg；確認可靠量測部位，不自動優先右臂</span></label><input type="number" id="sbpPresent" min="1" max="350"></div><div class="row" data-q><label>IRAD 到院時休克<span class="en">與本次量測血壓分開記錄</span></label><div class="seg" data-tri="shockPresent"></div></div>
+  <div class="row" data-q><label>血壓 右臂 <span class="en">BP right arm (SBP/DBP)</span></label>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input type="number" id="sbpR" placeholder="SBP" style="width:80px"><span>/</span><input type="number" id="dbpR" placeholder="DBP" style="width:80px">
+    </div></div>
+  <div class="row"><label>血壓 左臂 <span class="en">BP left arm</span></label>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input type="number" id="sbpL" placeholder="SBP" style="width:80px"><span>/</span><input type="number" id="dbpL" placeholder="DBP" style="width:80px">
+      <span id="armdiff" style="font-size:12px;color:var(--ink2);margin-left:6px"></span>
+    </div></div>
+  <div class="row"><label>心跳 <span class="en">Heart rate (bpm)</span></label><input type="number" id="hr" style="width:110px"></div>
+  <div class="row" data-q><label>初始全身缺血／循環衰竭 <span class="qbadge">核心</span><span class="en">Penn C：醫師確認 global malperfusion from circulatory collapse</span></label>
+    <div class="seg" data-tri="shock"></div></div>
+  <div class="row stack"><label>循環衰竭病因（可複選）<span class="en">Causes of circulatory collapse — Patrick 2023 Suppl. Text</span></label>
+    <div class="chk" id="ccause">
+      <label class="none"><input type="checkbox" value="none"><span>無 None</span></label>
+      <label><input type="checkbox" value="arrhythmia"><span>持續性心律不整 Sustained arrhythmia</span></label>
+      <label><input type="checkbox" value="ai"><span>急性主動脈瓣逆流 Acute AI</span></label>
+      <label><input type="checkbox" value="tamponade"><span>心包填塞 Tamponade</span></label>
+      <label><input type="checkbox" value="rupture"><span>主動脈破裂 Aortic rupture</span></label>
+    </div></div>
+  <div class="row" data-q><label>心包填塞<span class="en">Cardiac tamponade — IRAD；Penn 需另判定全身缺血</span></label>
+    <div class="seg" data-tri="tamponade"></div></div>
+  <div class="row" data-q><label>升壓劑 / 強心劑<span class="en">Catecholamines at referral — GERAADA</span></label>
+    <div class="seg" data-tri="catecholamine"></div></div>
+  <div class="row" data-q><label>術前 CPR<span class="en">Resuscitation before surgery — GERAADA</span></label>
+    <div class="seg" data-tri="cpr"></div></div>
+  <div class="row" data-q><label>轉診時插管 / 使用呼吸器<span class="en">Intubation/ventilation at referral — GERAADA</span></label>
+    <div class="seg" data-tri="intubated"></div></div>
+  <div class="note">資料時間點：GERAADA 的插管及 catecholamines 依官方欄位填轉診時狀態，CPR 為術前。IRAD 低血壓／休克與 Penn 缺血表現使用到院／初始呈現狀態；不要用復甦後血壓覆蓋到院資料。</div>
+</div>
+
+<div class="card">
+  <h2>4. 神經學 <span class="en">Neurologic status</span></h2>
+  <div class="row"><label>GCS<span class="en">E__ V__ M__ = total</span></label><input type="text" id="gcs" placeholder="例 E4V5M6 = 15" style="width:190px"></div>
+  <div class="row" data-q><label>術前偏癱 / 半身麻痺<span class="en">Hemiparesis — GERAADA</span></label>
+    <div class="seg" data-tri="hemiparesis"></div></div>
+  <div class="row"><label>昏迷 / 意識障礙<span class="en">Coma / altered consciousness</span></label>
+    <div class="seg" data-tri="coma"></div></div>
+</div>
+
+<div class="card">
+  <h2>5. 灌流評估 — 脈搏 <span class="en">Perfusion — pulse examination</span></h2>
+  <div class="row" data-q><label>Pulse deficit <span class="qbadge">核心</span><span class="en">醫師判定；下方觸診級數僅供紀錄，不把 2+ 與 3+ 差異自動當缺損</span></label>
+    <div class="seg" data-tri="pulseDef"></div></div>
+  <div class="pulsegrid">
+    <div></div><div class="hd">右 Right</div><div class="hd">左 Left</div>
+    <div>Radial</div><div><select class="pl" id="p_radR"></select></div><div><select class="pl" id="p_radL"></select></div>
+    <div>Femoral</div><div><select class="pl" id="p_femR"></select></div><div><select class="pl" id="p_femL"></select></div>
+    <div>Dorsalis pedis</div><div><select class="pl" id="p_dpR"></select></div><div><select class="pl" id="p_dpL"></select></div>
+  </div>
+  <div class="hint">分級：0 = 摸不到 absent｜1+ = 減弱 diminished｜2+ = 正常 normal｜3+ = 增強 bounding｜— = 未檢查</div>
+  <div class="row" style="margin-top:8px"><label>Pulse deficit 判定<span class="en">IRAD：採上方醫師判定</span></label>
+    <div><span id="pulseVerdict" class="tag t-u">未評估</span></div></div>
+  <div class="row" data-q><label>肢體缺血徵象 <span class="qbadge">核心</span><span class="en">Limb ischemia — Penn b（摸脈搏時順便看）</span></label>
+    <div class="seg" data-tri="limbisch"></div></div>
+</div>
+
+<div class="card">
+  <h2>6. 實驗室與心電圖 <span class="en">Labs &amp; ECG</span></h2>
+  <div class="row" data-q><label>ECG 心肌缺血/梗塞變化<span class="en">ECG ischemia/infarction — IRAD</span></label>
+    <div class="seg" data-tri="ecgisch"></div></div>
+  <div class="row" data-q><label>hs-Troponin I <span class="qbadge">核心</span><span class="en">ng/L；依檢驗平台及臨床情境解讀，不能單獨診斷 coronary malperfusion</span></label><input type="number" id="tni" step="0.1" style="width:130px"></div>
+  <div class="row" data-q><label>Lactate <span class="qbadge">核心</span><span class="en">mmol/L；補充生理資料，不直接改變 Penn</span></label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="lac" step="0.01" style="width:110px"><label class="naChip"><input type="checkbox" id="lacNA"><span>未抽 N/A</span></label></div></div>
+  <div class="row" data-q><label>Base excess (BE) <span class="qbadge">核心</span><span class="en">mmol/L；補充生理資料，不直接改變 Penn</span></label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="be" step="0.1" style="width:110px"><label class="naChip"><input type="checkbox" id="beNA"><span>未抽 N/A</span></label></div></div>
+  <div class="row"><label>pH</label><input type="number" id="ph" step="0.001" style="width:130px"></div>
+  <div class="row"><label>Creatinine <span class="en">mg/dL</span></label><input type="number" id="cr" step="0.01" style="width:130px"></div>
+  <div class="row" data-q><label>術前腎衰竭 / 少尿<span class="en">腎功能資料；CKD、少尿或 Cr 上升不能自動視為分支缺血</span></label>
+    <div class="seg" data-tri="renalfail"></div></div>
+  <div class="row"><label>Hb / Platelet <span class="en">g/dL / K/µL</span></label>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input type="number" id="hb" step="0.1" placeholder="Hb" style="width:90px"><span>/</span><input type="number" id="plt" placeholder="Plt" style="width:90px">
+    </div></div>
+  <div class="note">Lactate 與 BE 提供生理資訊，但 Penn 原文沒有 lactate ≥4 或 BE ≤−5 的分類門檻。測值需綜合休克、肝腎功能及復甦情境解讀。</div>
+</div>
+
+<div class="card">
+  <h2>7. 影像與心臟超音波 <span class="en">Imaging &amp; echo</span></h2>
+  <div class="row" data-q><label>主動脈瓣逆流 AR<span class="en">Aortic regurgitation — GERAADA</span></label>
+    <div class="seg" id="argrp">
+      <label class="no"><input type="radio" name="ar" value="none"><span>無 None</span></label>
+      <label><input type="radio" name="ar" value="I-II"><span>Grade I–II</span></label>
+      <label class="yes"><input type="radio" name="ar" value="III-IV"><span>Grade III–IV</span></label>
+      <label class="unk"><input type="radio" name="ar" value="unknown" checked><span>未知 Unknown</span></label>
+    </div></div>
+  <div class="hint">AR 未知可選 Unknown，離線版依官方編碼試算並註記；未知不代表已排除逆流。模型負係數不是因果保護效果。</div>
+
+  <div class="row stack" data-q style="margin-top:10px"><label>術前器官灌流不良（可複選）<span class="en">GERAADA 核對紀錄；與上方 Penn 臨床缺血確認分開</span></label>
+    <div class="chk" id="malp">
+      <label class="none"><input type="checkbox" value="none"><span>無 None</span></label>
+      <label><input type="checkbox" value="coronary"><span>冠狀動脈 Coronary (M1)</span></label>
+      <label><input type="checkbox" value="cerebral"><span>腦/上主動脈分支 Supra-aortic (M2)</span></label>
+      <label><input type="checkbox" value="visceral"><span>腸繫膜／內臟 Visceral (M3)</span></label>
+      <label><input type="checkbox" value="limb"><span>肢體 Limb (M3)</span></label>
+      <label><input type="checkbox" value="renal"><span>腎 Renal (M3)</span></label>
+<label><input type="checkbox" value="spinal"><span>脊髓 Spinal (M3)</span></label>
+      <label><input type="checkbox" value="unknown"><span>未知 Unknown</span></label>
+    </div></div>
+
+  <div class="row stack" data-q style="margin-top:10px"><label>剝離延伸範圍（可複選）<span class="qbadge">核心</span><span class="en">Extension of dissection — GERAADA（原論文為三個獨立變數）</span></label>
+    <div class="chk" id="extchk">
+      <label class="none"><input type="checkbox" value="none"><span>未延伸 None</span></label>
+      <label><input type="checkbox" value="arch"><span>主動脈弓 Arch</span></label>
+      <label><input type="checkbox" value="supra"><span>上主動脈分支 Supra-aortic</span></label>
+      <label><input type="checkbox" value="desc"><span>降主動脈以下 Descending &amp; beyond</span></label>
+      <label class="unk"><input type="checkbox" value="unknown"><span>未知 Unknown</span></label>
+    </div></div>
+
+  <div class="row" data-q><label>Entry tear 位於主動脈弓<span class="en">Primary entry tear within arch — GERAADA</span></label>
+    <div class="seg" data-tri="entryArch"></div></div>
+  <div class="row"><label>Entry tear 實際位置<span class="en">Free text</span></label>
+    <input type="text" id="entryloc" placeholder="例：ascending aorta near sinus of Valsalva"></div>
+  <div class="row" data-q><label>SVS/STS zones <span class="qbadge">核心</span><span class="en">Proximal → distal zone (0–11)</span></label>
+    <input type="text" id="zones" placeholder="例：Zone 0 → Zone 10" style="width:220px"></div>
+  <details data-q id="zoneRef"><summary>解剖分區與 TEM</summary><p>記錄 Stanford type、entry tear 與各血管床 malperfusion；另註影像受累是否已有臨床缺血。TEM 與 SVS/STS zones 是解剖／表現分類，不是死亡率計算器。</p><a href="https://doi.org/10.1093/ejcts/ezad426" target="_blank" rel="noopener noreferrer">EACTS/STS 2024 原文與分區圖</a></details>
+
+  <div class="row"><label>心包積液<span class="en">Pericardial effusion</span></label>
+    <div class="seg" data-tri="pericardial"></div></div>
+  <div class="note">Entry tear 可能無法由術前影像確定；必要時回看影像，無法確認者保留未知，不推定陰性。剝離延伸、分支受累與器官臨床缺血應分別記錄。</div>
+</div>
+
+<div class="card">
+  <h2>8. 動向與結果 <span class="en">Disposition &amp; outcome</span></h2>
+
+  <div class="row"><label>動向<span class="en">Disposition</span></label>
+    <div class="seg" id="dispogrp">
+      <label><input type="radio" name="dispo" value="operate"><span>本院開刀</span></label>
+      <label><input type="radio" name="dispo" value="transfer"><span>轉院</span></label>
+      <label class="yes"><input type="radio" name="dispo" value="conservative"><span>不開刀（保守治療）</span></label>
+      <label class="unk"><input type="radio" name="dispo" value="pending" checked><span>待決定</span></label>
+    </div></div>
+
+  <div class="row" id="rowHosp"><label>轉往醫院<span class="en">Transfer destination</span></label>
+    <select id="dispoHosp" style="width:190px">
+      <option value="">—</option><option>長庚</option><option>高醫</option>
+      <option>高榮</option><option>義大</option><option>其他</option>
+    </select></div>
+
+  <div class="row"><label>原因 / 備註<span class="en">Reason（轉院或不開刀的理由）</span></label>
+    <input type="text" id="dispoNote" placeholder="例：家屬拒絕手術／本院無 ECMO 待命／病人高齡合併症多"></div>
+
+  <div class="row"><label>手術方式<span class="en">Procedure performed</span></label>
+    <input type="text" id="procedure" placeholder="例：Ascending + hemiarch replacement／Bentall + TEVAR"></div>
+
+  <div class="row" style="border-top:1px solid var(--line);margin-top:8px;padding-top:10px">
+    <label>結果<span class="en">Outcome</span></label>
+    <div class="seg" id="outgrp">
+      <label class="no"><input type="radio" name="outcome" value="alive"><span>存活</span></label>
+      <label class="yes"><input type="radio" name="outcome" value="dead"><span>死亡</span></label>
+      <label class="unk"><input type="radio" name="outcome" value="ongoing" checked><span>追蹤中</span></label>
+    </div></div>
+
+  <div class="row" id="rowDeath"><label>死亡日<span class="en">Day of death（入院第幾天，D0 = 當日）</span></label>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input type="number" id="deathDay" min="0" placeholder="第幾天" style="width:100px">
+      <input type="text" id="deathCause" placeholder="死因" style="flex:1;min-width:140px">
+    </div></div>
+
+  <div class="row" id="rowMrs"><label>mRS（出院時）<span class="en">modified Rankin Scale 0–6</span></label>
+    <select id="mrs" style="width:100%;max-width:430px">
+      <option value="">— 未評估</option>
+      <option value="0">0 — 完全無症狀</option>
+      <option value="1">1 — 有症狀但無明顯失能，日常活動如常</option>
+      <option value="2">2 — 輕度失能，無法從事病前所有活動，但生活可自理</option>
+      <option value="3">3 — 中度失能，需部分協助，但可獨立行走</option>
+      <option value="4">4 — 中重度失能，無法獨立行走，日常需他人協助</option>
+      <option value="5">5 — 重度失能，臥床、失禁，需持續照護</option>
+      <option value="6">6 — 死亡</option>
+    </select></div>
+
+  <div class="row stack"><label>主要不良事件（可複選）<span class="en">Major adverse events</span></label>
+    <div class="chk" id="mae">
+      <label class="none"><input type="checkbox" value="none"><span>無 None</span></label>
+      <label><input type="checkbox" value="stroke"><span>新發生腦中風</span></label>
+      <label><input type="checkbox" value="dialysis"><span>新洗腎</span></label>
+      <label><input type="checkbox" value="bowel"><span>腸切除</span></label>
+      <label><input type="checkbox" value="amputation"><span>肢體截肢</span></label>
+      <label><input type="checkbox" value="reop"><span>再開刀止血</span></label>
+      <label><input type="checkbox" value="dsi"><span>深部胸骨傷口感染</span></label>
+      <label><input type="checkbox" value="vent"><span>呼吸器 &gt; 72 小時</span></label>
+      <label><input type="checkbox" value="trach"><span>氣切</span></label>
+      <label><input type="checkbox" value="reint"><span>主動脈再介入</span></label>
+    </div></div>
+
+  <div class="row"><label>住院天數<span class="en">ICU / total length of stay</span></label>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input type="number" id="losIcu" placeholder="ICU 天" style="width:100px">
+      <input type="number" id="losTotal" placeholder="總天數" style="width:100px">
+    </div></div>
+
+  <div class="row"><label>出院去向<span class="en">Discharge destination</span></label>
+    <div class="seg" id="dcgrp">
+      <label><input type="radio" name="dcTo" value="home"><span>回家</span></label>
+      <label><input type="radio" name="dcTo" value="rehab"><span>復健</span></label>
+      <label><input type="radio" name="dcTo" value="nursing"><span>護理之家</span></label>
+      <label><input type="radio" name="dcTo" value="transfer"><span>轉院</span></label>
+      <label class="unk"><input type="radio" name="dcTo" value="" checked><span>—</span></label>
+    </div></div>
+
+  <div class="note">mRS 用於神經功能結果紀錄，並非 TAAD 綜合風險模型。若要本院校準，需另收集手術日、死亡日、術後第 30 天生存狀態及住院結局；本區「入院第幾天死亡」不足以判定術後 30 天終點。</div>
+</div>
+
+</div>
+
+<!-- ================= RIGHT: RESULTS ================= -->
+<div class="sticky">
+
+  <div class="res">
+    <h2>Penn classification</h2>
+    <div class="bigbox b-neutral" id="pennBox">
+      <div class="lbl">Penn class</div>
+      <div class="val" id="pennVal">—</div>
+      <div class="sub2" id="pennDesc">請填寫左側欄位</div>
+    </div>
+    <div class="why" id="pennWhy">判定依據會顯示在這裡。</div>
+    <details><summary>Penn 定義與外部研究</summary><p>本版由醫師確認局部缺血及全身循環衰竭兩個軸；Patrick 2023 與 ERTAAD 2025 的器官操作定義不同，請記錄判定依據。分類為 A、B、C、BC；舊稱 Aa、Ab、Ac、Ab&amp;c。資料不足不分類。</p><table class="mini"><tr><td>分組</td><td>A / B / C / BC</td></tr><tr><td>Augoustides 2009，n=221<br>術後 30 天死亡</td><td>3.1 / 25.6 / 17.6 / 40.0%</td></tr><tr><td>Patrick 2023，n=1,192<br>術後 30 天死亡</td><td>5.2 / 10.3 / 15.2 / 35.3%</td></tr><tr><td>Dell’Aquila 2025，n=3,902<br>院內死亡</td><td>12.38 / 20.71 / 28.90 / 31.84%</td></tr></table><p>這些是不同手術族群的觀察死亡率，不能當作個人的固定機率。Patrick 的 C statistic 0.77 屬於「基礎變數加 Penn」的多變量模型，不是僅四分類的獨立 AUC。</p><p>Patrick Table 3：B OR 2.43、C 3.39、BC 13.08。補充 Table 4：≥3 床 OR 12.64（95% CI 7.04–22.76）；2 床 OR 1.88（0.89–3.70）未達顯著。補充 Table 5 腸繫膜 OR 2.92（1.62–5.24）。不同模型的 OR 不能相乘。資料分類不完整時本工具不自動計血管床數。</p><p>研究採 proximal-first 手術族群，不能用組別死亡率直接比較 reperfusion-first 或不開刀策略。冠狀動脈缺血歸類依 2023 定義；發生全身循環衰竭時另成立 C。</p></details><details><summary>Penn 2025 全文核對 · 定義、器官分型與限制</summary><p>Dell’Aquila et al., JTCVS 2025;170:687–697：18 中心、8 國、2005–2021 年共 3,902 名手術病人。主要終點為院內死亡；A/B/C/BC 分組人數為 2,254/961/263/424，死亡率為 12.38/20.71/28.90/31.84%。這些是族群觀察值，不能作個人固定死亡率或乘入 GERAADA。</p>
+<table class="mini"><tr><th>器官</th><th>2025 Methods 的操作定義</th></tr><tr><td>Myocardial</td><td>ST level 變化及／或心肌酵素上升</td></tr><tr><td>Cerebral</td><td>急性術前中風</td></tr><tr><td>Spinal</td><td>急性下肢輕癱／截癱</td></tr><tr><td>Mesenteric</td><td>突發輕至重度腹痛；可伴噁心、嘔吐、直腸出血或血便</td></tr><tr><td>Renal</td><td>無尿／少尿</td></tr><tr><td>Peripheral</td><td>任一肢體無脈搏，可伴感覺／運動缺損</td></tr></table>
+<p>這是該研究的寬鬆臨床操作定義，未強制 CT 證實分支阻塞，也未提供通用 troponin 或 lactate 分類切點；不能據此將所有酵素上升、少尿或腹痛自動判為剝離所致缺血。</p>
+<p>腸繫膜缺血的死亡 OR 3.07；心肌缺血合併循環衰竭 OR 3.10。脊髓缺血未達統計顯著（p=.23），不等於無風險。OR 不相乘、不換算個人死亡率。Boruta 的 Penn importance 7.91 是變數重要性，不是 AUC 或分數權重；分析含體外循環時間等術中變數，不是可直接使用的術前模型。</p>
+<p>出院後 B 與 A 存活未顯著不同；C、BC 的長期死亡較高。原文部分總數與圖文有不一致：局部缺血 1,584 人與 B+BC=1,385 人不一致；討論段 A/B 死亡率亦與摘要、Results、Figure 1 不同。此版採後三處一致的主要分組結果，未由有疑義的數字新增計分。</p>
+<a href="https://doi.org/10.1016/j.jtcvs.2024.11.003" target="_blank" rel="noopener noreferrer">Penn 2025 原文</a></details>
+  </div>
+
+  <div class="res">
+    <h2>IRAD 術後院內死亡率 <span style="font-size:11px;color:var(--ink2)">2007 model 1</span></h2>
+    <div class="bigbox b-neutral" id="iradBox">
+      <div class="lbl">Predicted in-hospital mortality after surgery</div>
+      <div class="val" id="iradVal">—</div>
+      <div class="sub2" id="iradDesc"></div>
+    </div>
+    <table class="mini" id="iradTable"></table>
+    <div class="hint" style="margin-top:6px">公式（論文內文明列，含截距）：<code>logit(p) = −3.20 + 0.68·(age≥70) + 1.44·(AVR 病史) + 1.17·(SBP&lt;100 或休克) + 0.88·(遷移性胸痛) + 0.97·(心包填塞) + 0.56·(pulse deficit) + 0.57·(ECG 缺血)</code>。驗證：論文範例 77F = 61.3%（論文 61%）。<br>IRAD 使用 1996–2003 年手術族群。2024 外部驗證顯示部分低風險病人可能被低估，因此不能當作「上限」。Table 5 採 age ≥70，但 Figure 1 文字寫 >70；本版明示沿用 Table 5（恰為 70 歲計分）。</div>
+  </div>
+
+  <div class="res" id="geraadaPanel"><h2>GERAADA 離線試算／線上比對</h2>
+<div class="bigbox b-neutral" id="estBox"><div class="lbl">Offline estimate · 30-day mortality after surgery</div><div class="val" id="estVal">—</div><div class="sub2" id="estDesc"></div></div><div class="why" id="estWhy"></div>
+<label for="gOfficial">線上官方試算結果 (%) · 選填</label><input id="gOfficial" type="number" min="0" max="100" step="0.1" placeholder="例如 8.8" aria-describedby="gCompare"><p id="gCompare" aria-live="polite">線上結果選填；空白不影響離線計算。</p>
+<p><a href="https://web.imbi.uni-heidelberg.de/geraada-score/" target="_blank" rel="noopener noreferrer">開啟官方計算器</a>　使用下方清單填入相同條件。</p>
+<p class="hint">變更 GERAADA 欄位會清空舊線上結果，避免比較不同條件。此欄及兩者差異會一起存檔與匯出；表單不自動傳送資料。</p>
+<details><summary>100 案比對與離線公式來源</summary><p>2026-09-13：100 個預先建立的合成案例逐筆取得官方回傳值。60 案調整、40 案保留驗證；全體平均絕對差 0.009 個百分點，最大 0.1 個百分點，91/100 案顯示一位小數時一致。保留 40 案平均差 0.0225 個百分點、31/40 完全一致。</p>
+<p>本版採依官方顯示值收斂的離線近似式；不是作者提供的精確係數，也不是新的臨床預測模型。主要差異來自原版反推截距；保留 2020 模型的變數結構。測試年齡 18–90 歲；範圍外屬外推。數值接近不代表臨床校準完成。</p>
+<p>原 v2.3 係數、相同明確欄位下的離線值：<b id="gOriginal">—</b>（保留供比對；不採原版從 pulse deficit 自動推定 peripheral malperfusion 的邏輯）。</p>
+<p>AR I–II／Unknown、malperfusion 的 unknown/other、extension 的 unknown/other 依此次官方測試不加入額外係數；腎、腦、脊髓不自動改成 visceral 或 peripheral。複選的各延伸範圍與三種計分 malperfusion 分別計入。</p></details></div>
+<div class="res">
+    <h2>GERAADA 官方網頁核對清單</h2>
+    <div class="geraada-list" id="geraadaList">請填寫左側欄位</div>
+    <div class="hint" style="margin-top:7px">到有網路的裝置開啟：<br><code>https://web.imbi.uni-heidelberg.de/geraada-score/</code><br>逐欄比對；官方支援的 Unknown/other 已保留，Yes/No 欄位未知仍需補資料。</div>
+    <div class="missing" id="missingBox" style="display:none"></div>
+  </div>
+
+
+
+  <div class="res" id="srcPanel"><h2>欄位來源 <button class="nowbtn" id="btnSrc" onclick="toggleSrc()">隱藏來源標記</button></h2><p>G：GERAADA 核對項目；I：IRAD 模型；P：Penn 臨床分類；S：解剖紀錄；R：補充資料。補充生理或追蹤資料不自動加進原模型。</p></div>
+<div class="res noprint" id="logPanel">
+    <h2>案例紀錄 <span style="font-size:11px;color:var(--ink2)">存在本機瀏覽器</span></h2>
+    <div class="btnrow" style="margin-top:0">
+      <button onclick="saveCase()">💾 儲存本案例</button>
+      <button class="ghost" onclick="newCase()">＋ 新案例</button>
+    </div>
+    <div id="caseList" style="margin-top:10px"></div>
+    <div class="btnrow">
+      <button class="ghost" onclick="exportCSV()">匯出 CSV</button>
+      <button class="ghost" onclick="exportJSON()">備份 JSON</button>
+      <button class="ghost" onclick="document.getElementById('impFile').click()">還原 JSON</button>
+      <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJSON(this)">
+    </div>
+    <div class="missing" style="background:var(--warnbg);border-left-color:var(--warn)">
+      <b>⚠️ 資料只存在這台裝置的瀏覽器裡</b>，不會上傳到任何伺服器。換裝置、換瀏覽器、清除瀏覽資料都會消失。
+      <b>請定期「備份 JSON」或「匯出 CSV」</b>貼進院內的 Excel 收案表。<br>
+      此版使用獨立儲存區；可匯入 v2.4 校正版備份，原 v2.3 請重新評估。建議「病歷號／代號」欄填代號（例如 TAAD-2026-007），不要填真實病歷號。
+    </div>
+  </div>
+
+  <div class="res"><h2>更新文獻與可新增評估方式</h2><details><summary>GERAADA 2025 全文核對 · 證據強度與校準</summary><p>Gemelli et al., EJCTS 2025;67:ezaf138 納入 11 研究、10,360 人；GERAADA AUC 0.70（95% CI 0.66–0.73；I²=64%），O/E 0.81（0.57–1.05；I²=94%）。辨識能力中等，校準存在高度研究間差異；不能把「整體校準良好」當作每家醫院都準確。</p>
+<p>EuroSCORE II 合併 AUC 0.72（0.64–0.80），同群 AUC 比較 p=.50，未證實辨識優劣。O/E 為 2.22（1.19–3.25），傾向低估；同群 O/E 隨機效應比較 p=.08，僅趨勢；O−E 比較 p=.03。O−E 是觀察與預期死亡人數差，不能誤寫成 −12.3 個百分點。</p>
+<p>研究同時使用 30 天與院內死亡敘述，各指標可用研究數不同。12.2% 觀察死亡與 18.4% 平均預測也不是可逐例套用的修正比例。本篇沒有發表新的截距、完整係數或個人校正式；因此更新文獻說明，不把 0.81 乘進個人風險。本文亦承認 malperfusion 定義尚未完全標準化。</p>
+<a href="https://doi.org/10.1093/ejcts/ezaf138" target="_blank" rel="noopener noreferrer">GERAADA 2025 原文</a></details><p>兩篇 2025 研究全文複核：2026-09-13；其他文獻檢索至 2026-09-11。以下為研究摘要與整合建議；未混合進 IRAD 原始公式。</p><details><summary>2024 · EACTS/STS aortic organ guideline</summary><p>GERAADA 可用於手術病人的 30 天死亡風險評估；Penn 描述缺血負荷。應把模型機率、臨床缺血與解剖範圍分開呈現。</p><p><b>對工具的意義：</b>保留 GERAADA 與 Penn，補上各自終點及資料時間點。</p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1093/ejcts/ezad426">原始來源</a></details><details><summary>2024 · Pollari et al.，10 中心、1,895 人</summary><p>早期死亡辨識 AUC：GERAADA 0.671、IRAD model 1 0.658、Centofanti 0.645、UK aortic 0.549；沒有模型同時有理想辨識與校準。IRAD 在部分低風險病人低估。</p><p><b>對工具的意義：</b>IRAD 不能標示為風險上限；不建議只因模型較舊就假設高估。</p><a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/38212996/">原始來源</a></details><details><summary>2025 · GERAADA 系統性回顧與統合分析，11 研究、10,360 人</summary><p>合併 AUC 0.70（95% CI 0.66–0.73）；O/E 0.81（0.57–1.05）。辨識能力中等，跨中心表現有差異。</p><p><b>對工具的意義：</b>加入外部驗證摘要；不可把合併 O/E 當成每位病人的修正係數。</p><a target="_blank" rel="noopener noreferrer" href="https://academic.oup.com/ejcts/article/67/5/ezaf138/8112919">原始來源</a></details><details><summary>2025 · GERAADA 美國外部驗證，587 人</summary><p>30 天死亡 11.24%，AUC 0.73（0.67–0.79），Brier 0.094。</p><p><b>對工具的意義：</b>可作現代外部驗證參考，不能直接移植該中心死亡率。</p><a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/40061533/">原始來源</a></details><details><summary>2026 · GERAADA 荷蘭 5 中心驗證，1,130 人</summary><p>AUC 0.65（0.60–0.69）；作者報告整體校準良好。即使校準合理，個別病人的死亡辨識仍有限。</p><p><b>對工具的意義：</b>顯示模型的辨識與校準是不同性質，並持續收集本院結果。</p><a target="_blank" rel="noopener noreferrer" href="https://academic.oup.com/icvts/article/41/2/ivag016/8424913">原始來源</a></details><details><summary>2025（2024 線上） · Dell’Aquila et al.，ERTAAD、18 中心、3,902 人</summary><p>院內死亡率 A 12.38%、B 20.71%、C 28.90%、BC 31.84%。Penn 適合初步分層。</p><p><b>對工具的意義：</b>與 Patrick 2023 的 30 天死亡資料並列，避免把 5/10/15/35% 當個人預測。</p><a target="_blank" rel="noopener noreferrer" href="https://www.sciencedirect.com/science/article/pii/S0022522324010304">原始來源</a></details><details><summary>2024 · Penn 系統性回顧與統合分析，10 研究、4,494 人</summary><p>合併早期死亡率 A 7%、B 19%、C 21%、BC 36%；各組信賴區間與不同研究終點須一起解讀。</p><p><b>對工具的意義：</b>作族群背景，不能與 GERAADA/IRAD 平均成單一機率。</p><a target="_blank" rel="noopener noreferrer" href="https://www.sciencedirect.com/science/article/pii/S1053077024001848">原始來源</a></details><details><summary>2020 · ALICE score，Luo et al.</summary><p>4 項：acute myocardial ischemia、lactate、iliac artery involvement、creatinine。衍生/內部/外部驗證術後死亡 AUC 0.85/0.88/0.83；衍生樣本 159、內部驗證 66。</p><p><b>對工具的意義：</b>值得增加為探索性附表；原表乳酸 5 與 creatinine 1.9–2.0 分界需明訂。本版提供文獻入口，未把小樣本組別死亡率轉成個人機率。</p><a target="_blank" rel="noopener noreferrer" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7758751/">原始來源</a></details><details><summary>2022 · 5A inflammation-based risk model</summary><p>XGBoost、12 項變數；衍生 3,124、內部驗證 571、外部驗證 1,319。包含 platelet/WBC 比值及臨床變數。</p><p><b>對工具的意義：</b>有潛力，但必須取得可執行模型及版本才能整合；不能把 OR 或 SHAP 當成加總分數。</p><a target="_blank" rel="noopener noreferrer" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9519496/">原始來源</a></details><details><summary>2026 · ARCH vs GERAADA，Uzdenov et al.，192 人</summary><p>ATAAD 單中心研究：GERAADA AUC 0.791、ARCH 0.748；ARCH 在較高風險組可能低估。</p><p><b>對工具的意義：</b>ARCH 可作接受弓部手術患者的研究比較項，尚不足以取代 GERAADA。</p><a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/41530391/">原始來源</a></details><details><summary>2025 · 新 STS ascending aorta/root risk model</summary><p>原模型研究為非緊急升主動脈瘤手術，24,051 人；官方計算器也列出不適用條件。</p><p><b>對工具的意義：</b>不應因名稱含 aortic surgery 就套用於急性 TAAD。</p><a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/39366649/">原始來源</a></details><details><summary>2022 · IRAD early mortality，Harris et al.，5,611 人</summary><p>以到院起算前 48 小時：非手術策略組死亡 23.7%，約平均 0.5%/小時；預定手術組 4.4%。這是觀察研究的族群數據。</p><p><b>對工具的意義：</b>取代未加註年代的固定 1–2%/小時敘述；不可換算個人倒數計時或可等待時數。</p><a target="_blank" rel="noopener noreferrer" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9403853/">原始來源</a></details></div><div class="res noprint">
+    <h2>輸出</h2>
+    <div class="btnrow">
+      <button onclick="buildOut()">產生病歷文字 (EN)</button>
+      <button class="ghost" onclick="copyOut()">複製 Copy</button>
+      <button class="ghost" onclick="window.print()">列印 A4</button>
+      <button class="danger" onclick="if(confirm('確定清除所有欄位？'))location.reload()">清除 Clear</button>
+    </div>
+    <textarea id="out" style="margin-top:9px" placeholder="按「產生病歷文字」後，可直接複製貼入 HIS。"></textarea>
+  </div>
+
+</div>
+</div>
+
+<footer>
+  TAAD Preoperative Risk Assessment Tool v2.5-offline ｜ 離線比對版 2026-09-13 ｜ 儲存的個案關閉後仍保留；外部文獻與官方計算器需連網<br>
+  參考：GERAADA (Czerny et al. EJCTS 2020;58:700–706) · Penn classification (Augoustides 2009 · Patrick 2023) · IRAD score (Rampoldi et al. Ann Thorac Surg 2007;83:55–61) · 2024 EACTS/STS Guidelines<br>
+  本工具僅供臨床輔助與教學，不取代主治醫師judgement。
+</footer>
+</div>
+
+<script>
+/* ---------- build tri-state (Yes/No/Unknown) button groups ---------- */
+const TRI = [['yes','是 Yes','yes'],['no','否 No','no'],['unknown','未知 Unknown','unk']];
+document.querySelectorAll('[data-tri]').forEach(el=>{
+  const name = el.dataset.tri;
+  el.innerHTML = TRI.map(([v,t,cls])=>
+    `<label class="${cls}"><input type="radio" name="${name}" value="${v}"${v==='unknown'?' checked':''}><span>${t}</span></label>`
+  ).join('');
+});
+/* ---------- pulse selects ---------- */
+const PULSE=[['','—'],['0','0 absent'],['1','1+ dim'],['2','2+ normal'],['3','3+ bounding']];
+document.querySelectorAll('select.pl').forEach(s=>{
+  s.innerHTML=PULSE.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+});
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const tri = name => {const e=document.querySelector(`input[name="${name}"]:checked`); return e?e.value:'unknown';};
+const num = id => {const e=$(id),v=e?e.value:'';const n=Number(v);return v===''||!Number.isFinite(n)?null:n;};
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const na  = id => {const e=$(id+'NA'); return !!(e&&e.checked);};
+const lab = id => na(id)?null:num(id);          // 未抽 → 一律視為 null，不當作正常
+const radio = name => {const e=document.querySelector(`input[name="${name}"]:checked`); return e?e.value:null;};
+const malps = () => [...document.querySelectorAll('#malp input:checked')].map(i=>i.value);
+const TAG = v => v==='yes'?'<span class="tag t-y">Yes</span>' : v==='no'?'<span class="tag t-n">No</span>' : '<span class="tag t-u">未知</span>';
+
+/* mutually-exclusive "none"/"unknown" in checkbox groups */
+['#malp','#extchk','#ccause'].forEach(sel=>{
+  document.querySelectorAll(sel+' input').forEach(cb=>cb.addEventListener('change',()=>{
+    if((cb.value==='none'||cb.value==='unknown') && cb.checked){
+      document.querySelectorAll(sel+' input').forEach(o=>{if(o!==cb)o.checked=false});
+    } else if(cb.checked){
+      document.querySelectorAll(sel+' input').forEach(o=>{if(o.value==='none'||o.value==='unknown')o.checked=false});
+    }
+  }));
+});
+const exts = () => [...document.querySelectorAll('#extchk input:checked')].map(i=>i.value);
+
+/* Penn 2023: two clinician-confirmed axes. Surrogates prompt review only. */
+function pulseDeficit(){ return tri('pulseDef'); }
+function validAge(){const a=num('age');return a!==null&&Number.isInteger(a)&&a>=18&&a<=120;}
+function computePenn(){
+  const b=tri('pennLocal'),c=tri('shock');
+  const complete=b!=='unknown'&&c!=='unknown';
+  const hasB=b==='yes',hasC=c==='yes';
+  const cls=complete?(hasB?(hasC?'BC':'B'):(hasC?'C':'A')):'待確認';
+  const desc=complete?({A:'未見局部缺血或全身循環衰竭',B:'局部器官缺血',C:'全身循環衰竭',BC:'局部缺血與全身循環衰竭並存'}[cls]):'請確認局部缺血及全身循環衰竭兩項';
+  const clues=[];
+  if(lab('lac')!==null)clues.push('lactate '+lab('lac')+' mmol/L');
+  if(lab('be')!==null)clues.push('BE '+lab('be')+' mmol/L');
+  const warnings=[];
+  if(c==='no'&&(tri('cpr')==='yes'||tri('catecholamine')==='yes'||tri('tamponade')==='yes'))warnings.push('已記錄 CPR、轉診時循環支持或填塞，請確認不同時間點與 Penn 全身缺血判定是否一致');
+  if(b==='no'&&(tri('limbisch')==='yes'||tri('hemiparesis')==='yes'||tri('renalfail')==='yes'||tri('ecgisch')==='yes'||pulseDeficit()==='yes'))warnings.push('已記錄可能的局部缺血線索，請確認是否由分支灌流不良造成');
+  const why='<b>局部缺血：</b>'+TAG(b)+'；<b>全身循環衰竭：</b>'+TAG(c)+
+    '<br>採醫師確認的初始缺血表現，不把單一血壓、乳酸、BE、用藥或影像受累自動當作 Penn 定義。'+
+    (clues.length?'<br>補充資料（不自動分類）：'+clues.join('；'):'')+
+    (warnings.length?'<br><span style="color:var(--warn)">'+warnings.join('；')+'</span>':'');
+  return {cls,desc,css:'b-neutral',why,hasB,hasC,complete};
+}
+
+/* ============================================================
+   IRAD — Rampoldi V et al. Ann Thorac Surg 2007;83:55-61
+   Model 1（術前變數），論文內文明列之 logistic 公式（含截距）：
+   logit(p) = -3.20 + 0.68*(age>=70) + 1.44*(hx of AVR)
+            + 1.17*(SBP<100 or shock at presentation) + 0.88*(migrating chest pain)
+            + 0.97*(preoperative cardiac tamponade) + 0.56*(any pulse deficit)
+            + 0.57*(ECG MI / new Q / ST elevation / ischemia)
+   驗證：論文範例 77F（migrating pain + tamponade + pulse deficit + ST elevation）
+        → 61.3%，score 3.8（論文：61%，3.8）✓
+   ============================================================ */
+const IRAD_B = {b0:-3.20, age70:0.68, avr:1.44, hypo:1.17, migr:0.88, tamp:0.97, pulse:0.56, ecg:0.57};
+const IRAD_S = {age70:0.7,  avr:1.5,  hypo:1.2,  migr:0.9,  tamp:1.0,  pulse:0.6,  ecg:0.6};   // 論文四捨五入後的床邊分數
+
+function computeIrad(){
+  const age=validAge()?num('age'):null,sbp=num('sbpPresent'),sh=tri('shockPresent');
+  const validBP=sbp!==null&&sbp>0&&sbp<=350;
+  // Three-valued OR: a known positive establishes the item; a negative needs both operands known.
+  const hypo=sh==='yes'||(validBP&&sbp<100)?'yes':sh==='no'&&validBP?'no':'unknown';
+  const items=[
+    ['age70','年齡 ≥70（採 Table 5）',age===null?'unknown':age>=70?'yes':'no'],
+    ['avr','主動脈瓣置換病史',tri('avrHx')],
+    ['hypo','到院時 SBP<100 或休克',hypo],
+    ['migr','遷移性胸痛',tri('painMigrate')],
+    ['tamp','術前心包填塞',tri('tamponade')],
+    ['pulse','Pulse deficit',pulseDeficit()],
+    ['ecg','ECG 缺血／梗塞',tri('ecgisch')]
+  ];
+  let low=IRAD_B.b0,high=IRAD_B.b0,score=0;
+  items.forEach(([k,,v])=>{if(v==='yes'){low+=IRAD_B[k];high+=IRAD_B[k];score+=IRAD_S[k];}else if(v==='unknown')high+=IRAD_B[k];});
+  const unk=items.filter(i=>i[2]==='unknown').length;
+  const pct=z=>Math.round(1000/(1+Math.exp(-z)))/10;
+  return {items,hits:items.filter(i=>i[2]==='yes').length,unk,complete:unk===0,pct:unk?null:pct(low),low:pct(low),worst:pct(high),score,css:'b-neutral'};
+}
+
+/* Offline emulation fitted to 60 synthetic official outputs; 40 held out. */
+const G_TRI=['catecholamine','cpr','intubated','hemiparesis','entryArch','prevCardiacSx'];
+const G = {"b0": -3.6439345162929238, "age": 0.017734043630159776, "male": 0.16973174342715291, "catechol": 0.5488090585061254, "resus": 1.1169834730710677, "intub": 0.6675215992175051, "ar": -0.21845180900567032, "hemi": 0.3655568519734183, "mpCor": 0.6263076748789711, "mpVis": 0.5592975435206591, "mpPer": 0.2467031681478672, "extArch": 0.2518484150476047, "extSupra": 0.22075153403034414, "extDesc": 0.3672601136593841, "entryArch": 0.2430492962481462, "prevCard": 0.5716969806941181};
+const G_ORIGINAL = {"b0": -3.280541, "age": 0.017839918128331016, "male": 0.16889853646181388, "catechol": 0.5492768101402434, "resus": 1.1154694057345327, "intub": 0.6673164205254238, "ar": -0.21815600980317063, "hemi": 0.3660310388627573, "mpCor": 0.6259384308664954, "mpVis": 0.5584722772333437, "mpPer": 0.2468600779315258, "extArch": 0.25075871834718305, "extSupra": 0.2207406666978995, "extDesc": 0.3667242797917339, "entryArch": 0.24216155714997162, "prevCard": 0.5721088521828892};
+const G_VERSION='GERAADA-emulation-2026-09-13-fit60';
+function geraadaMissing(){
+  const m=[];
+  if(!validAge())m.push('GERAADA 有效成人年齡');
+  if(!['male','female'].includes(radio('sex')))m.push('GERAADA 性別');
+  G_TRI.forEach(k=>{if(!['yes','no'].includes(tri(k)))m.push('GERAADA '+({catecholamine:'轉診時 catecholamines',cpr:'術前 CPR',intubated:'轉診時插管',hemiparesis:'術前偏癱',entryArch:'arch entry tear',prevCardiacSx:'既往心臟手術'}[k]));});
+  if(!['none','I-II','III-IV','unknown'].includes(radio('ar')))m.push('GERAADA AR');
+  if(!malps().length)m.push('GERAADA malperfusion（可明選未知）');
+  if(!exts().length)m.push('GERAADA 延伸範圍（可明選未知）');
+  if(malps().some(v=>!['none','coronary','cerebral','visceral','limb','renal','spinal','unknown'].includes(v)))m.push('GERAADA malperfusion 選項無效');
+  if(exts().some(v=>!['none','arch','supra','desc','unknown'].includes(v)))m.push('GERAADA 延伸範圍選項無效');
+  for(const [label,v] of [['malperfusion',malps()],['延伸範圍',exts()]]){
+    if((v.includes('none')||v.includes('unknown'))&&v.length>1)m.push('GERAADA '+label+'選項互相矛盾');
+  }
+  return m;
+}
+function geraadaTerms(){
+  const m=malps(),e=exts();
+  return {age:num('age'),male:+(radio('sex')==='male'),catechol:+(tri('catecholamine')==='yes'),resus:+(tri('cpr')==='yes'),intub:+(tri('intubated')==='yes'),ar:+(radio('ar')==='III-IV'),hemi:+(tri('hemiparesis')==='yes'),mpCor:+m.includes('coronary'),mpVis:+m.includes('visceral'),mpPer:+m.includes('limb'),extArch:+e.includes('arch'),extSupra:+e.includes('supra'),extDesc:+e.includes('desc'),entryArch:+(tri('entryArch')==='yes'),prevCard:+(tri('prevCardiacSx')==='yes')};
+}
+function riskFromTerms(terms,coef){
+  let z=coef.b0;for(const k in terms)z+=terms[k]*coef[k];
+  const p=1/(1+Math.exp(-z));return {p,pct:Math.round(p*1000)/10,z};
+}
+function computeGeraada(){
+  if(geraadaMissing().length)return null;
+  const terms=geraadaTerms();
+  return {...riskFromTerms(terms,G),terms,source:G_VERSION,originalPct:riskFromTerms(terms,G_ORIGINAL).pct};
+}
+function officialGeraada(){
+  const n=num('gOfficial');return n!==null&&n>=0&&n<=100?n:null;
+}
+function geraadaDelta(){
+  const g=computeGeraada(),online=officialGeraada();
+  return g&&online!==null?Math.round((g.pct-online)*10)/10:null;
+}
+function geraadaList(){
+  const val=v=>v==='yes'?'Yes':v==='no'?'No':'UNKNOWN - not automatically No';
+  const m=malps(),e=exts();
+  const malpMap={coronary:'coronary',visceral:'visceral (mesenteric)',limb:'peripheral (limb)',renal:'unknown or other [renal; not visceral]',cerebral:'unknown or other [cerebral; record hemiparesis separately]',spinal:'unknown or other [spinal]',unknown:'unknown or other'};
+  const extMap={arch:'aortic arch',supra:'supraaortic vessels',desc:'descending / downstream',none:'no extension boxes checked',unknown:'unknown or other'};
+  return ['Age: '+(validAge()?num('age'):'UNKNOWN / invalid'),'Sex: '+(radio('sex')||'UNKNOWN'),
+    'Resuscitation before surgery: '+val(tri('cpr')),'Previous cardiac surgery: '+val(tri('prevCardiacSx')),
+    'Intubation/ventilation at referral: '+val(tri('intubated')),'Catecholamines at referral: '+val(tri('catecholamine')),
+    'AR: '+(radio('ar')||'UNKNOWN'),'Malperfusion: '+(!m.length?'NOT RECORDED':m.includes('none')?'no':m.map(x=>malpMap[x]||x).join('; ')),
+    'Preoperative hemiparesis: '+val(tri('hemiparesis')),'Extension (multiple allowed): '+(e.length?e.map(x=>extMap[x]||x).join('; '):'NOT RECORDED'),
+    'Primary entry in arch: '+val(tri('entryArch')),
+    'Use the same referral / preoperative definitions in both calculators. Pulse deficit and imaging-only branch involvement do not automatically change organ-malperfusion selections.'
+  ].join('\n');
+}
+function missingAudit(){
+  const m=[];if(tri('pennLocal')==='unknown')m.push('Penn 局部缺血確認');if(tri('shock')==='unknown')m.push('Penn 全身循環衰竭確認');
+  computeIrad().items.forEach(([,label,v])=>{if(v==='unknown')m.push('IRAD '+label);});
+  m.push(...geraadaMissing());return m;
+}
+function auditInputChange(ev){
+  const t=ev.target;if(t.id==='out')return;
+  if(t.id==='age'||[...G_TRI,'sex','ar'].includes(t.name)||t.closest('#malp,#extchk')){
+    if($('gOfficial').value!==''){$('gOfficial').value='';$('gCompare').textContent='輸入已變更，請重新填入相同條件的線上結果。';}
+  }
+  $('out').value='';
+}
+function renderGeraada(){
+  const g=computeGeraada(),online=officialGeraada(),delta=geraadaDelta();
+  $('estVal').textContent=g?g.pct+'%':'待補資料';
+  $('estDesc').textContent=g?'離線估算｜術後 30 天死亡':'填妥必要項目後立即離線試算';
+  $('estBox').className='bigbox b-neutral';
+  const unknown=radio('ar')==='unknown'||malps().includes('unknown')||exts().includes('unknown');
+  $('estWhy').textContent=g?(unknown?'含明選未知：依官方 unknown/other 編碼估算，未知不代表已排除異常。':'已完成所需欄位；無須連網即可試算。'):geraadaMissing().join('、');
+  $('gOriginal').textContent=g?g.originalPct+'%':'—';
+  $('gCompare').textContent=$('gOfficial').value!==''&&online===null?'線上結果請輸入 0–100%。':delta!==null?'離線 − 線上：'+(delta>0?'+':'')+delta.toFixed(1)+' 個百分點':online!==null?'已記錄線上 '+online+'%；補齊離線欄位後顯示差異。':'線上結果選填；空白不影響離線計算。';
+}
+
+/* ---------- render ---------- */
+function render(){
+  // timeline
+  const o=$('onset').value, a=$('assess').value;
+  if(o&&a){
+    const h=(new Date(a)-new Date(o))/3600000;
+    $('onsetgap').textContent = h>=0 ? `${h.toFixed(1)} 小時（約 ${(h/24).toFixed(1)} 天）` : '⚠️ 評估時間早於發作時間';
+    $('onsetgap').style.color = h>24 ? 'var(--high)' : 'var(--ink)';
+  } else $('onsetgap').textContent='—';
+
+  // arm BP diff
+  const sR=num('sbpR'), sL=num('sbpL');
+  if(sR!==null&&sL!==null){
+    const d=Math.abs(sR-sL);
+    $('armdiff').innerHTML = `ΔSBP = ${d} mmHg ` + (d>20?'<b style="color:var(--high)">（&gt;20，dissection 徵象陽性）</b>':'');
+  } else $('armdiff').textContent='';
+
+  // pulse verdict
+  const pd=pulseDeficit();
+  const pv=$('pulseVerdict');
+  pv.className='tag '+(pd==='yes'?'t-y':pd==='no'?'t-n':'t-u');
+  pv.textContent = pd==='yes'?'Pulse deficit 陽性 POSITIVE' : pd==='no'?'無 pulse deficit NEGATIVE' : pd==='partial'?'部分未檢查 INCOMPLETE':'未評估';
+
+  // Penn
+  const pn=computePenn();
+  $('pennVal').textContent='Penn '+pn.cls;
+  $('pennDesc').textContent=pn.desc;
+  $('pennBox').className='bigbox '+pn.css;
+  $('pennWhy').innerHTML=pn.why;
+
+  // IRAD: incomplete inputs never produce a point estimate.
+  const ir=computeIrad();
+  $('iradVal').textContent=ir.complete?`${ir.pct}%`:'待補資料';
+  $('iradDesc').textContent=ir.complete?`床邊分數 ${ir.score.toFixed(1)}｜術後院內死亡`:`${ir.unk} 項未知；不輸出單一死亡率`;
+  $('iradBox').className='bigbox b-neutral';
+  $('iradTable').innerHTML=ir.items.map(i=>`<tr><td>${i[1]}</td><td>${TAG(i[2])}</td></tr>`).join('');
+  renderGeraada();
+
+  // GERAADA list
+  $('geraadaList').textContent=geraadaList();
+
+  // missing audit
+  const miss=missingAudit();
+  const mb=$('missingBox');
+  if(miss.length){
+    mb.style.display='block'; mb.style.background=''; mb.style.borderLeftColor='';
+    mb.innerHTML='<b>⚠️ 尚缺 '+miss.length+' 項資料：</b><ul>'+miss.map(m=>`<li>${m}</li>`).join('')+'</ul>';
+  } else {
+    mb.style.display='block';
+    mb.style.background='var(--lowbg)'; mb.style.borderLeftColor='var(--low)';
+    mb.innerHTML='<b style="color:var(--low)">✓ 必填欄位已完成；仍需依臨床情境解讀。</b>';
+  }
+}
+
+/* ---------- output text ---------- */
+function buildOut(){
+  const pn=computePenn(), ir=computeIrad();
+  const gg=computeGeraada(), online=officialGeraada(), delta=geraadaDelta();
+  const o=$('onset').value, a=$('assess').value;
+  let gap='not recorded';
+  if(o&&a){const h=(new Date(a)-new Date(o))/3600000; gap=`${h.toFixed(1)} hours`;}
+  const pd=pulseDeficit();
+  const pulses=['p_radR','p_radL','p_femR','p_femL','p_dpR','p_dpL'].map(i=>$(i).value===''?'-':$(i).value+'+');
+  const sR=num('sbpR'),sL=num('sbpL');
+  const miss=missingAudit();
+
+  const t=
+`=== ACUTE TYPE A AORTIC DISSECTION — PREOPERATIVE RISK ASSESSMENT v2.5-offline ===
+Chart/ID : ${$('chart').value||'-'}
+Assessed : ${a||'-'}   (record time; predictor time points are specified per model)
+
+[ Demographics & timeline ]
+Age ${num('age')??'-'} y, ${radio('sex')||'-'}
+Symptom onset : ${o||'not recorded'}   Onset-to-assessment : ${gap}
+
+[ Presentation ]
+Abrupt-onset chest/back pain : ${tri('painAbrupt')}   Migrating pain : ${tri('painMigrate')}
+Painless presentation : ${tri('painless')}   Syncope : ${tri('syncope')}
+Previous cardiac surgery : ${tri('prevCardiacSx')}   History of AVR : ${tri('avrHx')}
+
+[ Haemodynamics ]
+BP  R arm ${num('sbpR')??'-'}/${num('dbpR')??'-'}   L arm ${num('sbpL')??'-'}/${num('dbpL')??'-'}   HR ${num('hr')??'-'}
+${(sR!==null&&sL!==null)?`Inter-arm SBP difference : ${Math.abs(sR-sL)} mmHg`:''}
+Presentation SBP (IRAD) : ${num('sbpPresent')??'-'}; Presentation shock (IRAD) : ${tri('shockPresent')}
+Penn local ischemia : ${tri('pennLocal')}; Penn global circulatory collapse : ${tri('shock')}
+Cardiac tamponade : ${tri('tamponade')}   Catecholamines : ${tri('catecholamine')}
+Preoperative resuscitation (CPR) : ${tri('cpr')}   Intubated/ventilated : ${tri('intubated')}
+
+[ Neurologic ]
+GCS ${$('gcs').value||'-'}   Hemiparesis : ${tri('hemiparesis')}   Coma : ${tri('coma')}
+
+[ Perfusion ]
+Pulses  radial R${pulses[0]}/L${pulses[1]}  femoral R${pulses[2]}/L${pulses[3]}  DP R${pulses[4]}/L${pulses[5]}
+Pulse deficit : ${pd.toUpperCase()}    Limb ischemia : ${tri('limbisch')}
+
+[ Labs / ECG ]
+ECG ischemia : ${tri('ecgisch')}   hs-TnI ${num('tni')??'-'} ng/L
+Lactate ${na('lac')?'NOT SAMPLED':(num('lac')??'-')} mmol/L   BE ${na('be')?'NOT SAMPLED':(num('be')??'-')}   pH ${num('ph')??'-'}
+Creatinine ${num('cr')??'-'} mg/dL   Renal failure : ${tri('renalfail')}
+Hb ${num('hb')??'-'} g/dL   Platelet ${num('plt')??'-'}
+
+[ Imaging ]
+Aortic regurgitation : ${radio('ar')||'unknown'}
+Malperfusion : ${malps().length?malps().join(', '):'not assessed'}
+Extension : ${exts().length?exts().join(', '):'unknown'}   Entry tear within arch : ${tri('entryArch')}
+Entry tear location : ${$('entryloc').value||'-'}   Zones : ${$('zones').value||'-'}
+Pericardial effusion : ${tri('pericardial')}
+
+=== RISK ASSESSMENT ===
+Penn classification : ${pn.cls}  (${pn.desc})
+GERAADA OFFLINE estimate, 30-day mortality : ${gg?gg.pct+'%':'NOT CALCULATED - missing data'}
+   [${G_VERSION}; empirical emulation of official rounded outputs; NOT author-supplied coefficients]
+GERAADA ONLINE result, manually entered : ${online!==null?online+'%':'not entered (optional)'}
+Offline minus online : ${delta!==null?(delta>0?'+':'')+delta.toFixed(1)+' percentage points':'not available'}
+Original v2.3 coefficients on the same explicit fields : ${gg?gg.originalPct+'%':'-'}
+IRAD predicted postoperative in-hospital mortality : ${ir.complete?ir.pct+'%':'NOT CALCULATED - missing data'}   (bedside score ${ir.complete?ir.score.toFixed(1):'-'}, ${ir.hits}/7 confirmed factors)
+   [Rampoldi et al. Ann Thorac Surg 2007;83:55-61, model 1]
+
+GERAADA input values:
+${geraadaList()}
+
+${miss.length?`*** MISSING DATA (${miss.length}) ***\n`+miss.map(m=>'  - '+m).join('\n'):'*** All required fields complete ***'}
+
+[ Disposition & outcome ]
+Disposition : ${radio('dispo')||'-'}${radio('dispo')==='transfer'?' → '+($('dispoHosp').value||'-'):''}
+Reason/Note : ${$('dispoNote').value||'-'}
+Procedure   : ${$('procedure').value||'-'}
+Outcome     : ${radio('outcome')||'-'}${radio('outcome')==='dead'?`  (day ${num('deathDay')??'-'}, cause: ${$('deathCause').value||'-'})`:''}
+mRS at discharge : ${$('mrs').value||'-'}
+Major adverse events : ${[...document.querySelectorAll('#mae input:checked')].map(i=>i.value).join(', ')||'not recorded'}
+LOS : ICU ${num('losIcu')??'-'} d / total ${num('losTotal')??'-'} d   Discharge to : ${radio('dcTo')||'-'}
+
+Family discussion — quoted operative mortality : ________ %
+Discussed by : ____________   Date/time : ____________
+`;
+  $('out').value=t;
+}
+function copyOut(){
+  const ta=$('out');
+  buildOut();
+  ta.select(); ta.setSelectionRange(0,999999);
+  try{document.execCommand('copy');alert('已複製到剪貼簿');}
+  catch(e){alert('請手動選取複製');}
+}
+
+
+
+/* ============================================================
+   欄位來源稽核 —— 每一欄標示依據哪一篇論文／或標示為「建議」
+     G = GERAADA 模型變數   Czerny M et al. EJCTS 2020;58:700-706 (Table 3)
+     I = IRAD 模型變數      Rampoldi V et al. Ann Thorac Surg 2007;83:55-61 (model 1)
+     P = Penn 分類依據      Augoustides JG et al. Nat Clin Pract Cardiovasc Med 2009;6:140-146 (Box 1)
+     S = 影像／報告標準     SVS/STS reporting standards 2020 · TEM (Sievers 2020) · 2024 EACTS/STS
+     R = 建議欄位           三個評分皆未收錄，為本工具建議記錄之項目
+   ============================================================ */
+const SRC = {
+  'id:chart':'R', 'id:age':'G,I', 'grp:sex':'G', 'id:onset':'R', 'id:assess':'R', 'id:onsetgap':'R',
+  'tri:painAbrupt':'R', 'tri:painMigrate':'I', 'tri:painless':'R', 'tri:syncope':'R',
+  'tri:prevCardiacSx':'G', 'tri:avrHx':'I', 'tri:ctd':'R',
+  'tri:pennLocal':'P', 'tri:shockPresent':'I', 'id:sbpPresent':'I', 'id:sbpR':'R', 'id:sbpL':'R', 'id:hr':'R',
+  'tri:shock':'P', 'grp:ccause':'P', 'tri:tamponade':'I,P', 'tri:catecholamine':'G,P', 'tri:cpr':'G,P', 'tri:intubated':'G',
+  'id:gcs':'R', 'tri:hemiparesis':'G', 'tri:coma':'R',
+  'tri:pulseDef':'I,P', 'id:pulseVerdict':'I,P', 'tri:limbisch':'P',
+  'tri:ecgisch':'I', 'id:tni':'R', 'id:lac':'R', 'id:be':'R', 'id:ph':'R',
+  'id:cr':'R', 'tri:renalfail':'P', 'id:hb':'R',
+  'grp:argrp':'G', 'grp:malp':'G,P', 'grp:extchk':'G', 'tri:entryArch':'G',
+  'id:entryloc':'S', 'id:zones':'S', 'tri:pericardial':'R',
+  'grp:dispogrp':'R', 'id:dispoHosp':'R', 'id:dispoNote':'R', 'id:procedure':'R',
+  'grp:outgrp':'R', 'id:deathDay':'R', 'id:mrs':'R', 'grp:mae':'R',
+  'id:losIcu':'R', 'grp:dcgrp':'R'
+};
+const SRC_TITLE = {
+  G:'GERAADA 模型變數 — Czerny et al. EJCTS 2020;58:700-706, Table 3',
+  I:'IRAD 模型變數 — Rampoldi et al. Ann Thorac Surg 2007;83:55-61, model 1',
+  P:'Penn 臨床分類 — Augoustides 2009；Patrick 2023；Dell’Aquila 2025（操作定義見全文核對）',
+  S:'影像/報告標準 — SVS/STS reporting standards · TEM classification · 2024 EACTS/STS',
+  R:'補充紀錄，不作為模型的自動加分項'
+};
+function rowKey(row){
+  const t=row.querySelector('[data-tri]'); if(t) return 'tri:'+t.dataset.tri;
+  const g=row.querySelector('.seg[id],.chk[id],.pulsegrid'); if(g&&g.id) return 'grp:'+g.id;
+  const r=row.querySelector('input[type=radio][name]'); if(r) return 'grp:'+r.name;
+  const i=row.querySelector('input[id],select[id]'); if(i) return 'id:'+i.id;
+  const d=row.querySelector('div[id],span[id]'); if(d) return 'id:'+d.id;
+  return null;
+}
+function injectSrc(){
+  /* 守門：對照表的鍵若沒被任何一列用到，或有列查不到鍵，一律在 console 警告，
+     避免像 v2.2 那樣「AR 應為 G 卻 fallback 成 R」的錯誤再次悄悄發生。 */
+  const used=new Set(); const orphanRows=[];
+  document.querySelectorAll('.row').forEach(r=>{
+    const k=rowKey(r); used.add(k);
+    if(k && SRC[k]===undefined) orphanRows.push(k);
+  });
+  const unusedKeys=Object.keys(SRC).filter(k=>!used.has(k));
+  if(orphanRows.length) console.warn('[來源稽核] 查無對照的列：', orphanRows);
+  if(unusedKeys.length) console.warn('[來源稽核] 對照表中未被使用的鍵：', unusedKeys);
+  document.querySelectorAll('.row').forEach(row=>{
+    if(row.querySelector('.srcb')) return;
+    const k=rowKey(row); if(!k) return;
+    const codes=SRC[k]; const lab=row.querySelector('label'); if(!lab) return;
+    const first=lab.firstChild;
+    const wrap=document.createElement('span');
+    (codes? codes.split(',') : ['R']).forEach(c=>{
+      const b=document.createElement('span');
+      b.className='srcb s-'+c; b.textContent=c; b.title=SRC_TITLE[c];
+      wrap.appendChild(b);
+    });
+    const en=lab.querySelector('.en');
+    if(en) lab.insertBefore(wrap, en); else lab.appendChild(wrap);
+  });
+}
+function toggleSrc(){
+  document.body.classList.toggle('hidesrc');
+  $('btnSrc').textContent = document.body.classList.contains('hidesrc') ? '顯示來源標記' : '隱藏來源標記';
+}
+
+/* ============================================================
+   動向 / 結果 —— 條件顯示與互斥
+   ============================================================ */
+['#mae'].forEach(sel=>{
+  document.querySelectorAll(sel+' input').forEach(cb=>cb.addEventListener('change',()=>{
+    if(cb.value==='none' && cb.checked){
+      document.querySelectorAll(sel+' input').forEach(o=>{if(o!==cb)o.checked=false});
+    } else if(cb.checked){
+      const n=document.querySelector(sel+' input[value=none]'); if(n) n.checked=false;
+    }
+  }));
+});
+function syncOutcomeRows(){
+  const dz=radio('dispo'), oc=radio('outcome');
+  $('rowHosp').style.display  = (dz==='transfer') ? '' : 'none';
+  $('rowDeath').style.display = (oc==='dead')     ? '' : 'none';
+  $('rowMrs').style.display   = (oc==='dead')     ? 'none' : '';
+  if(oc==='dead'){ const m=$('mrs'); if(m) m.value='6'; }
+}
+
+/* ============================================================
+   案例紀錄 —— 只存在本機 localStorage，不上傳
+   ============================================================ */
+const LSKEY='taad_cases_v2_5_offline';
+const FIELDS = () => [...document.querySelectorAll('.wrap input,.wrap select')]
+  .filter(e=>e.id && e.id!=='impFile' && e.id!=='out');
+const RADIOS = () => [...new Set([...document.querySelectorAll('.wrap input[type=radio]')].map(e=>e.name))];
+
+function collect(){
+  const d={_r:{},_f:{},_c:[]};
+  RADIOS().forEach(n=>{const e=document.querySelector(`input[name="${n}"]:checked`); if(e) d._r[n]=e.value;});
+  FIELDS().forEach(e=>{
+    if(e.type==='radio') return;
+    if(e.type==='checkbox'){ if(e.checked && e.id) d._f[e.id]=true; return; }
+    if(e.value!=='') d._f[e.id]=e.value;
+  });
+  [...document.querySelectorAll('#malp input:checked,#extchk input:checked,#mae input:checked,#ccause input:checked')]
+    .forEach(e=>d._c.push(e.closest('.chk').id+':'+e.value));
+  return d;
+}
+function restore(d){
+  newCase(true);
+  Object.entries(d._r||{}).forEach(([n,v])=>{
+    const e=document.querySelector(`input[name="${n}"][value="${v}"]`); if(e) e.checked=true;});
+  Object.entries(d._f||{}).forEach(([id,v])=>{
+    const e=$(id); if(!e) return;
+    if(e.type==='checkbox') e.checked=!!v; else e.value=v;});
+  (d._c||[]).forEach(t=>{
+    const [grp,val]=t.split(':');
+    const e=document.querySelector(`#${grp} input[value="${val}"]`); if(e) e.checked=true;});
+  ['lac','be'].forEach(id=>{const cb=$(id+'NA'); if(cb) $(id).disabled=cb.checked;});
+  syncOutcomeRows(); render();
+}
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(LSKEY)||'[]'); }catch(e){ return []; } }
+function saveAll(a){ try{ localStorage.setItem(LSKEY, JSON.stringify(a)); }
+  catch(e){ alert('儲存失敗：瀏覽器空間不足或為私密瀏覽模式。請先匯出備份。'); throw e; } }
+
+function saveCase(){
+  if(!validAge()){ alert('請填入有效成人年齡再儲存。'); return; }
+  const gg=computeGeraada('asis'), ir=computeIrad(), pn=computePenn();
+  const id = $('caseId') ? $('caseId').value : '';
+  const rec={
+    id: window._curId || ('c'+Date.now()),
+    version:'2.5-offline', savedAt: new Date().toISOString(),
+    chart: $('chart').value || '(未命名)',
+    age: num('age'), sex: radio('sex')||'',
+    penn: pn.cls, ger: gg?gg.pct:null, gerOfficial: officialGeraada(), gerDelta: geraadaDelta(), gerOriginal: gg?gg.originalPct:null, gerModel: G_VERSION, irad: ir.complete?ir.pct:null,
+    dispo: radio('dispo')||'', outcome: radio('outcome')||'',
+    data: collect()
+  };
+  const arr=loadAll();
+  const i=arr.findIndex(x=>x.id===rec.id);
+  if(i>=0) arr[i]=rec; else arr.unshift(rec);
+  saveAll(arr); window._curId=rec.id; renderLog();
+  alert(`已儲存：${rec.chart}（${arr.length} 筆）\n提醒：資料只在這台裝置，請定期備份。`);
+}
+function newCase(silent){
+  window._curId=null;
+  document.querySelectorAll('.wrap input,.wrap select').forEach(e=>{
+    if(e.id==='impFile') return;
+    if(e.type==='radio'||e.type==='checkbox') e.checked=false;
+    else if(e.tagName==='SELECT') e.value='';
+    else e.value='';
+    e.disabled=false;
+  });
+  document.querySelectorAll('[data-tri]').forEach(g=>{
+    const u=g.querySelector('input[value=unknown]'); if(u) u.checked=true;});
+  ['ar','ext','dispo','outcome','dcTo'].forEach(n=>{
+    const u=document.querySelector(`input[name="${n}"][value="unknown"]`)
+          ||document.querySelector(`input[name="${n}"][value="pending"]`)
+          ||document.querySelector(`input[name="${n}"][value="ongoing"]`)
+          ||document.querySelector(`input[name="${n}"][value=""]`);
+    if(u) u.checked=true;});
+  $('assess').value=nowLocal(); $('out').value='';
+  if(!silent){ syncOutcomeRows(); render(); renderLog(); }
+}
+function loadCase(id){
+  const r=loadAll().find(x=>x.id===id); if(!r) return;
+  restore(r.data); window._curId=id; renderLog();
+}
+function delCase(id,ev){
+  ev.stopPropagation();
+  const arr=loadAll(); const r=arr.find(x=>x.id===id);
+  if(!confirm(`刪除「${r?r.chart:''}」？無法復原。`)) return;
+  saveAll(arr.filter(x=>x.id!==id)); if(window._curId===id) window._curId=null; renderLog();
+}
+const DISPO_TXT={operate:'本院開刀',transfer:'轉院',conservative:'不開刀',pending:'待決定'};
+const OUT_TXT={alive:'存活',dead:'死亡',ongoing:'追蹤中'};
+function renderLog(){
+  const arr=loadAll(), el=$('caseList');
+  if(!arr.length){ el.innerHTML='<div class="hint" style="display:block">尚無儲存的案例。填完後按「儲存本案例」。</div>'; return; }
+  el.innerHTML='<table class="mini">'+arr.map(r=>{
+    const cur = r.id===window._curId;
+    const d=new Date(r.savedAt);
+    const stamp=`${d.getMonth()+1}/${d.getDate()}`;
+    return `<tr style="cursor:pointer;${cur?'background:var(--accentbg)':''}" onclick="loadCase('${r.id}')">
+      <td style="width:auto">
+        <b>${escapeHTML(r.chart)}</b> <span style="color:var(--ink2)">${escapeHTML(r.age)}${r.sex==='male'?'M':r.sex==='female'?'F':''}</span>
+        <span style="color:var(--ink2);font-size:11px"> ${stamp}</span><br>
+        <span style="font-size:11px">Penn ${escapeHTML(r.penn)} ｜ G離線 ${escapeHTML(r.ger??'-')}%／線上 ${escapeHTML(r.gerOfficial??'-')}% ｜ I ${escapeHTML(r.irad??'-')}%
+        ${r.dispo?' ｜ '+(DISPO_TXT[r.dispo]||''):''}${r.outcome&&r.outcome!=='ongoing'?' ｜ '+OUT_TXT[r.outcome]:''}</span>
+      </td>
+      <td style="text-align:right;width:34px">
+        <span onclick="delCase('${r.id}',event)" title="刪除"
+          style="color:#a32020;font-weight:700;padding:2px 6px">✕</span></td></tr>`;
+  }).join('')+'</table>';
+}
+function dl(name, text, mime){
+  const b=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+  const u=URL.createObjectURL(b); const a=document.createElement('a');
+  a.href=u; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(u); a.remove();},400);
+}
+const CSVCOLS=[['chart','代號'],['age','年齡'],['sex','性別'],['penn','Penn'],
+  ['ger','GERAADA離線%'],['gerOfficial','GERAADA線上%'],['gerDelta','離線減線上_百分點'],['gerOriginal','原v2.3係數%'],['gerModel','GERAADA模型版本'],['irad','IRAD%'],['dispo','動向'],['outcome','結果'],['savedAt','儲存時間']];
+function exportCSV(){
+  const arr=loadAll(); if(!arr.length){ alert('沒有可匯出的案例。'); return; }
+  const esc=v=>{let s=String(v??''); if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const extra=['deathDay','deathCause','mrs','losIcu','losTotal','procedure','dispoHosp','dispoNote'];
+  const head=[...CSVCOLS.map(c=>c[1]),'死亡日','死因','mRS','ICU天','總天數','術式','轉往','備註','主要不良事件'];
+  const rows=arr.map(r=>{
+    const f=r.data._f||{}, c=(r.data._c||[]).filter(x=>x.startsWith('mae:')).map(x=>x.split(':')[1]);
+    return [...CSVCOLS.map(k=>esc(r[k[0]])), ...extra.map(k=>esc(f[k])), esc(c.join('/'))].join(',');
+  });
+  dl(`TAAD_cases_${new Date().toISOString().slice(0,10)}.csv`,
+     '﻿'+head.map(esc).join(',')+'\n'+rows.join('\n'), 'text/csv;charset=utf-8');
+}
+function exportJSON(){
+  const arr=loadAll(); if(!arr.length){ alert('沒有可備份的案例。'); return; }
+  dl(`TAAD_backup_${new Date().toISOString().slice(0,10)}.json`,
+     JSON.stringify({v:'2.5-offline',exported:new Date().toISOString(),cases:arr},null,1),'application/json');
+}
+function importJSON(inp){
+  const f=inp.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const o=JSON.parse(rd.result);
+      const inc=Array.isArray(o)?o:(o.cases||[]);
+      if(!inc.length || inc.some(r=>!['2.4-audit','2.5-offline'].includes(r.version)||!/^c[0-9]+$/.test(r.id)||!r.data||typeof r.data!=='object')) throw 0;
+      inc.forEach(r=>{if(r.version==='2.4-audit'){r.gerOfficial=r.ger;r.ger=null;r.gerOriginal=null;r.gerDelta=null;r.gerModel='2.4 official transcription; load and resave to recalculate';r.version='2.5-offline';}});
+      const arr=loadAll(); const ids=new Set(arr.map(x=>x.id));
+      let add=0; inc.forEach(r=>{ if(!ids.has(r.id)){ arr.push(r); ids.add(r.id); add++; } });
+      arr.sort((a,b)=> (b.savedAt||'').localeCompare(a.savedAt||''));
+      saveAll(arr); renderLog();
+      alert(`還原完成：新增 ${add} 筆，略過 ${inc.length-add} 筆重複。`);
+    }catch(e){ alert('僅支援 v2.4 校正版或 v2.5 離線版備份；原 v2.3 缺必要判定欄位，請重新評估。'); }
+  };
+  rd.readAsText(f); inp.value='';
+}
+
+/* ---------- 未抽 N/A 連動 ---------- */
+['lac','be'].forEach(id=>{
+  const cb=$(id+'NA'); if(!cb) return;
+  cb.addEventListener('change',()=>{
+    const f=$(id);
+    f.disabled=cb.checked;
+    if(cb.checked) f.value='';
+    render();
+  });
+});
+
+/* ---------- 一鍵帶入現在時間 ---------- */
+function nowLocal(){
+  const d=new Date(), pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function setNow(id){ $(id).value=nowLocal(); render(); }
+
+/* ---------- 快速 / 完整模式 ---------- */
+function setMode(m){
+  const q = (m==='quick');
+  document.body.classList.toggle('quick', q);
+  $('btnQuick').classList.toggle('on', q);
+  $('btnFull').classList.toggle('on', !q);
+  $('modeHint').textContent = q
+    ? '核心欄位優先；Penn 與 IRAD 需完成必填項'
+    : '完整 40+ 欄位，含脈搏分項、影像細節、缺漏稽核與病歷文字輸出';
+  // 隱藏在快速模式下已無可見欄位的區塊
+  document.querySelectorAll('.card').forEach(card=>{
+    card.classList.toggle('q-empty', q && card.querySelectorAll('.row[data-q]').length===0);
+  });
+  render();
+}
+
+document.addEventListener('input',auditInputChange);
+document.addEventListener('change',auditInputChange);
+document.addEventListener('input',render);
+document.addEventListener('change',()=>{syncOutcomeRows();render();});
+$('assess').value = nowLocal();   // 開啟時自動帶入現在時間
+injectSrc();
+setMode('quick');                 // 預設為快速模式
+syncOutcomeRows();
+renderLog();
+</script>
+</body>
+</html>
