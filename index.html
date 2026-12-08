@@ -3,15 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的網頁</title>
+<title>MOJO</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f9fd,#0f161d);--card:light-dark(#fff,#18222c);--ink:light-dark(#1a2633,#e6edf3);--mute:light-dark(#5b6b7b,#9aabbb);--line:light-dark(#d7e5f1,#2a3a49);--acc:light-dark(#2f6fc0,#7fb2ec)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
 main{max-width:980px;margin:0 auto;padding:28px 20px 40px}
 h1{margin:0 0 4px;font-size:30px}
-.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
-#q{width:100%;font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-bottom:22px;min-height:44px}
 h2{font-size:15px;color:var(--mute);font-weight:700;margin:22px 0 10px;letter-spacing:.05em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 a.card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;transition:border-color .15s,transform .15s}
@@ -29,9 +27,7 @@ footer{margin-top:30px;font-size:13px;color:var(--mute)}
 </head>
 <body>
 <main>
-<h1>我的網頁</h1>
-<p class="sub">自製網頁的入口。內容由 Claude 更新。</p>
-<input id="q" type="search" placeholder="搜尋名稱或說明" aria-label="搜尋">
+<h1>MOJO</h1>
 <div id="list"></div>
 </main>
 <script>
@@ -56,8 +52,9 @@ const PAGES = [
   "group": "個人",
   "title": "我的世界地圖",
   "desc": "去過的國家與每趟旅行，還有桃園、小港直飛的航點。",
-  "href": "https://chienyu11026.github.io/world-map/",
-  "color": "#3f8f7a"
+  "href": "world/",
+  "color": "#3f8f7a",
+  "updated": "2026/12/08"
  },
  {
   "group": "工作",
@@ -88,7 +85,6 @@ function render(q){
   }
   document.getElementById("list").innerHTML = h || '<p class="empty">沒有符合的網頁。</p>';
 }
-document.getElementById("q").addEventListener("input", e => render(e.target.value));
 render("");
 </script>
 </body>

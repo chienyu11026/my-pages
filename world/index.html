@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的世界地圖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Noto+Sans+TC:wght@400;700&display=swap">
+<style>
+/* VOICE everyday: a personal travel register, calm and exact, sibling of the 百岳完成圖
+   IDEA an in-flight route map: home at the centre, the world drawn around the Pacific, lines fanning out
+   PICTURE a world map rotated to 150°E, visited countries filled, every nonstop route an arc from 桃園／小港
+   COLOUR pale sky band, white ground; visited blue; route arcs in a four-step blue ramp by hours; red pins mark cities
+   TYPE Barlow Condensed for figures, Noto Sans TC for everything else
+   LAYOUT tally band with tabs, then the map full width, then lists/table below; phone: same order stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1620);--ink:light-dark(#10263b,#e3eef8);--mute:light-dark(#587087,#93a9bd);--line:light-dark(#dbe6ef,#24364a);--panel:light-dark(#f3f8fc,#132131);--band:light-dark(#d9ecfb,#13283d);--bandink:light-dark(#0c2b47,#e3f0fb);--land:light-dark(#e6edf3,#1c2c3d);--landline:light-dark(#ffffff,#0d1620);--sea:light-dark(#f6fafd,#0a121b);--acc:light-dark(#2f74d0,#6eaaf5);--on:light-dark(#3a82dc,#4f8fe0);--home:light-dark(#18a06c,#4fd09a);--pin:light-dark(#d92b2b,#ff5c5c);--warn:light-dark(#9a5a00,#f2b45b);--b0:light-dark(#8fd0ee,#7fd0f5);--b1:light-dark(#3f9ad9,#56a8f0);--b2:light-dark(#2a5fbf,#7b8cff);--b3:light-dark(#1d2f7a,#b9a6ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-inline:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink);padding-bottom:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 10px}
+.tally{display:flex;flex-wrap:wrap;gap:10px 34px;align-items:flex-end}
+.t-k{font-size:14px;font-weight:700}
+.t-v{font:600 clamp(40px,6vw,58px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.t-v small{font-size:.45em;opacity:.7;margin-left:2px}
+.conts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;padding-bottom:6px}
+.conts span{background:color-mix(in srgb,var(--bandink) 9%,transparent);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-top:20px}
+.tabs a{padding:11px 18px;border-radius:12px 12px 0 0;color:inherit;text-decoration:none;font-weight:700;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sea)}
+.fig{position:relative;aspect-ratio:2/1;min-height:230px;max-height:72vh;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.zm{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zm button{width:40px;height:40px;padding:0;font-size:20px;line-height:1}
+.c{fill:var(--land);stroke:var(--landline);stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
+.c:hover{fill:color-mix(in srgb,var(--land) 70%,var(--acc))}
+.c.on{fill:var(--on)}
+.c.on:hover{fill:color-mix(in srgb,var(--on) 80%,var(--ink))}
+.c.home{fill:var(--home)}
+.c.sel{stroke:var(--ink);stroke-width:1.6}
+.c.tint{fill:color-mix(in srgb,var(--land) 72%,var(--on))}
+.sphere{fill:var(--sea)}
+.pin{cursor:pointer}.pin path{fill:var(--pin);stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}.pin circle{fill:#fff}.pin.new path{fill:var(--acc)}
+.arc{fill:none;stroke-width:1.3;vector-effect:non-scaling-stroke;opacity:.75;pointer-events:none}
+.arc.dim{opacity:.12}.arc.hi{stroke-width:3;opacity:1}
+.ddot{stroke:var(--bg);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+.ddot.hi{stroke:var(--ink);stroke-width:2.2}
+.odot{fill:var(--home);stroke:var(--bg);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:4px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-130%)}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pickbar{position:absolute;left:10px;top:10px;right:60px;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pickbar button{min-height:34px;background:var(--bg);color:var(--ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-top:22px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.trip-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.trip-d{font:600 24px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.trip-c{font-weight:700}
+.trip-s{color:var(--mute);font-size:15px;margin-top:4px}
+.trip-n{font-size:14px;margin-top:4px}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.sm{min-height:36px;font-size:14px;padding:0 10px}
+button:disabled{opacity:.5;cursor:default}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label{font-size:14px;font-weight:700;display:block;margin-bottom:4px}
+.form{background:var(--panel);border-radius:14px;padding:16px;margin-top:14px;border:2px solid var(--acc)}
+.frow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.stop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:6px;margin-bottom:6px;align-items:center}
+.stop .pos{font-size:12px;color:var(--mute);grid-column:1/-1;margin-top:-2px}
+@media(max-width:600px){.frow{grid-template-columns:minmax(0,1fr)}.stop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ct-g{margin-bottom:12px}
+.ct-g b{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.chip{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px 11px;margin:0 4px 6px 0;font-size:15px;cursor:pointer;color:inherit}
+.chip.on{background:var(--on);border-color:var(--on);color:#fff}
+.info{margin-top:12px}
+.ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:10px}
+.th{padding:0;min-height:0;border:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(5,10,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.lb img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:6px}
+.lbbar{display:flex;gap:10px;align-items:center;color:#fff;font-size:15px;flex-wrap:wrap;justify-content:center}
+.lbbar button{background:#fff;color:#10263b;border:0;min-width:44px;font-size:18px}
+#lbx{font-size:15px}
+
+.msg{font-size:14px;color:var(--warn);min-height:1.4em;margin:8px 0 0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:700}
+.rgs{display:flex;flex-wrap:wrap;gap:0}
+.rgs .chip{min-height:34px;padding:5px 12px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:10px 0 0}
+.lg i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.sumline{font-size:16px;margin:0 0 12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:700;border-bottom:2px solid var(--line);padding:8px 8px;white-space:nowrap}
+th button{min-height:32px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-weight:700}
+td{border-bottom:1px solid var(--line);padding:8px 8px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.hi td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+tbody tr{cursor:pointer}
+.iata{font-size:12px;color:var(--mute);margin-left:4px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap;border:1px solid currentColor}
+.tag.v{color:var(--on)}.tag.s{color:var(--warn)}.tag.e{color:var(--mute)}
+.al{font-size:14px;color:var(--mute)}
+.bd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.foot{font-size:13px;color:var(--mute);margin-top:16px;line-height:1.6}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.n{text-align:start}}
+@media(prefers-reduced-motion:no-preference){.arc{transition:opacity .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+  <div class="in">
+    <h1>我的世界地圖</h1>
+    <div class="tally">
+      <div><div class="t-k">去過的國家</div><div class="t-v" id="nC">–</div></div>
+      <div><div class="t-k">城市</div><div class="t-v" id="nCity">–</div></div>
+      <div><div class="t-k">旅行</div><div class="t-v" id="nT">–</div></div>
+      <div class="conts" id="conts"></div>
+    </div>
+    <nav class="tabs"><a href="#visited" id="tv">去過的國家</a><a href="#flights" id="tf">台灣直飛航點</a></nav>
+  </div>
+</header>
+
+<main class="band">
+<div class="in">
+  <p class="msg" id="msg" role="status"></p>
+
+  <section id="pv">
+    <div class="mapbox">
+      <div class="fig" id="mv"></div>
+      <div class="zm"><button type="button" data-z="in" aria-label="放大">+</button><button type="button" data-z="out" aria-label="縮小">−</button><button type="button" data-z="reset" aria-label="重設地圖" style="font-size:13px">全圖</button></div>
+      <div class="tip" id="tipv" hidden></div>
+    </div>
+    <p class="hint">藍色＝去過，綠色＝台灣，紅色圖釘＝去過的城市。點國家看紀錄與相片；拖曳、滾輪或按 ＋ 放大。</p>
+    <div id="cinfo"></div>
+    <div class="cols">
+      <div>
+        <h2>旅行紀錄</h2>
+        <div id="trips"></div>
+      </div>
+      <div>
+        <h2>依洲別</h2>
+        <div id="clist"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pf" hidden>
+    <p class="sumline" id="fsum"></p>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="出發機場"><button type="button" data-ap="all">全部</button><button type="button" data-ap="TPE">桃園出發</button><button type="button" data-ap="KHH">小港出發</button></div>
+      <div class="rgs" id="rgs"></div>
+      <input type="search" id="q" placeholder="搜尋城市、國家或航空公司" style="max-width:280px">
+    </div>
+    <div class="mapbox">
+      <div class="fig" id="mf"></div>
+      <div class="zm"><button type="button" data-z="in" aria-label="放大">+</button><button type="button" data-z="out" aria-label="縮小">−</button><button type="button" data-z="reset" aria-label="重設地圖" style="font-size:13px">全圖</button></div>
+      <div class="tip" id="tipf" hidden></div>
+    </div>
+    <div class="lg" id="lg"></div>
+    <div class="scroll" style="margin-top:16px">
+      <table class="stack" id="tbl">
+        <thead><tr><th><button type="button" data-s="name">目的地</button></th><th>國家／地區</th><th class="n"><button type="button" data-s="km">距離</button></th><th class="n"><button type="button" data-s="TPE">桃園出發</button></th><th class="n"><button type="button" data-s="KHH">小港出發</button></th><th>航空公司</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="foot" id="foot"></p>
+  </section>
+</div>
+</main>
+<div class="lb" id="lb" hidden role="dialog" aria-label="相片">
+  <img id="lbi" alt="">
+  <div class="lbbar"><button type="button" id="lbp" aria-label="上一張">‹</button><span id="lbc"></span><button type="button" id="lbn" aria-label="下一張">›</button><button type="button" id="lbx">關閉</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let DN = null; try { DN = new Intl.DisplayNames(["zh-Hant-TW"], {type:"region"}); } catch(e){}
+const OV = {TW:"台灣",HK:"香港",MO:"澳門",KR:"南韓",KP:"北韓",CN:"中國",XK:"科索沃",US:"美國",GB:"英國",AE:"阿聯",CZ:"捷克"};
+const CONT = ["亞洲","歐洲","北美洲","南美洲","大洋洲","非洲"];
+const RG = ["全部","國內","日韓","中港澳","東南亞","南亞中東","歐洲","北美","大洋洲"];
+const BAND = [["3 小時內",180],["3–6 小時",360],["6–10 小時",600],["10 小時以上",1e9]];
+const S = {feats:[], byCC:new Map(), trips:[], photos:[], box:null, canWrite:true, selC:null,
+           R:null, dest:[], ap:"all", rg:"全部", q:"", sort:"t", dir:1, hi:null};
+
+function cname(cc){
+  if (OV[cc]) return OV[cc];
+  try { const n = DN && DN.of(cc); if (n && n !== cc) return n; } catch(e){}
+  const f = S.byCC.get(cc); return f ? f.properties.n : cc;
+}
+const contOf = cc => (S.byCC.get(cc) || {properties:{c:""}}).properties.c;
+const band = m => BAND.findIndex(b => m <= b[1]);
+const bcol = i => `var(--b${i})`;
+const fmt = m => Math.floor(m/60) + ":" + String(m%60).padStart(2,"0");
+const ym = d => { const m = /^(\d{4})-(\d{2})$/.exec(d || ""); return m ? `${m[1]} 年 ${+m[2]} 月` : (d || "日期未填"); };
+function msg(t, warn){ $("#msg").textContent = t || ""; }
+
+/* ---------- map helper ---------- */
+function makeMap(box, tip){
+  const svg = d3.select(box).append("svg");
+  const g = svg.append("g");
+  const m = {box, svg, g, tip, k:1};
+  m.sph = g.append("path").attr("class","sphere");
+  m.land = g.append("g"); m.lines = g.append("g"); m.dots = g.append("g");
+  m.zoom = d3.zoom().scaleExtent([1,12]).on("zoom", e => {
+    m.k = e.transform.k; g.attr("transform", e.transform);
+    m.dots.selectAll("circle[data-r]").attr("r", function(){ return +this.dataset.r / Math.sqrt(m.k); });
+    m.dots.selectAll("g.pin").attr("transform", pinT(m));
+  });
+  svg.call(m.zoom).on("dblclick.zoom", null);
+  box.parentElement.querySelectorAll(".zm button").forEach(b => b.addEventListener("click", () => {
+    const z = b.dataset.z;
+    if (z === "reset") svg.transition().duration(300).call(m.zoom.transform, d3.zoomIdentity);
+    else svg.transition().duration(250).call(m.zoom.scaleBy, z === "in" ? 1.8 : 1/1.8);
+  }));
+  return m;
+}
+const PIN = `<path d="M0,0C-1.6,-4.5 -6,-7.5 -6,-12.5A6,6 0 1 1 6,-12.5C6,-7.5 1.6,-4.5 0,0Z"/><circle cx="0" cy="-12.5" r="2.3"/>`;
+const pinT = m => function(){ return `translate(${this.dataset.x},${this.dataset.y}) scale(${1 / Math.sqrt(m.k)})`; };
+function layout(m){
+  const W = m.box.clientWidth, H = m.box.clientHeight; if (!W || !H) return false;
+  m.svg.attr("viewBox", `0 0 ${W} ${H}`);
+  const fc = {type:"FeatureCollection", features:S.feats.filter(f => f.id !== "AQ")};
+  m.proj = d3.geoNaturalEarth1().rotate([-150,0]).fitExtent([[8,8],[W-8,H-8]], fc);
+  m.path = d3.geoPath(m.proj);
+  m.sph.attr("d", m.path({type:"Sphere"}));
+  return true;
+}
+function showTip(m, e, text){
+  const r = m.box.getBoundingClientRect();
+  m.tip.textContent = text; m.tip.hidden = false;
+  m.tip.style.left = (e.clientX - r.left) + "px"; m.tip.style.top = (e.clientY - r.top) + "px";
+}
+const hideTip = m => { m.tip.hidden = true; };
+function drawLand(m, cls, onClick){
+  m.land.selectAll("path").data(S.feats.filter(f => f.id !== "AQ"), d => d.id + d.properties.n)
+    .join("path").attr("d", m.path).attr("class", cls)
+    .on("mousemove", (e,d) => showTip(m, e, cname(d.id)))
+    .on("mouseleave", () => hideTip(m))
+    .on("click", (e,d) => onClick && onClick(e,d));
+}
+
+/* ---------- visited ---------- */
+function visited(){
+  const V = new Map();
+  for (const t of S.trips) for (const s of (t.stops || [])) if (s.cc && s.cc !== "TW") {
+    if (!V.has(s.cc)) V.set(s.cc, {trips:new Set(), cities:new Set()});
+    V.get(s.cc).trips.add(t.id); if (s.city) V.get(s.cc).cities.add(s.city);
+  }
+  return V;
+}
+let MV, MF;
+function renderTally(){
+  const V = visited();
+  const cities = new Set(); S.trips.forEach(t => (t.stops||[]).forEach(s => s.city && cities.add(s.cc + "|" + s.city)));
+  $("#nC").innerHTML = V.size + "<small>國</small>";
+  $("#nCity").textContent = cities.size;
+  $("#nT").innerHTML = S.trips.length + "<small>趟</small>";
+  const cc = {}; V.forEach((_, k) => { const c = contOf(k) || "其他"; cc[c] = (cc[c]||0) + 1; });
+  $("#conts").innerHTML = CONT.map(c => `<span>${c} ${cc[c] || 0}</span>`).join("");
+}
+function drawVisited(){
+  if (!MV || !layout(MV)) return;
+  const V = visited();
+  drawLand(MV, d => "c" + (d.id === "TW" ? " home" : V.has(d.id) ? " on" : "") + (S.selC === d.id ? " sel" : ""),
+    (e,d) => { S.selC = S.selC === d.id ? null : d.id; renderVisited(); });
+  const pts = [];
+  S.trips.forEach(t => (t.stops||[]).forEach(s => { if (isFinite(s.la) && isFinite(s.lo)) pts.push({s, t}); }));
+  pts.sort((a,b) => b.s.la - a.s.la);
+  MV.dots.selectAll("g.pin").data(pts).join(en => en.append("g").html(PIN)).attr("class","pin")
+    .attr("data-x", d => MV.proj([d.s.lo, d.s.la])[0]).attr("data-y", d => MV.proj([d.s.lo, d.s.la])[1])
+    .attr("transform", pinT(MV))
+    .on("mousemove", (e,d) => showTip(MV, e, `${d.s.city}（${ym(d.t.date)}）`))
+    .on("mouseleave", () => hideTip(MV))
+    .on("click", (e,d) => { e.stopPropagation(); S.selC = d.s.cc; renderVisited(); });
+}
+function renderTrips(){
+  const T = S.trips.slice().sort((a,b) => (b.date||"").localeCompare(a.date||""));
+  $("#trips").innerHTML = T.length ? T.map(t => {
+    const ccs = [...new Set((t.stops||[]).map(s => s.cc).filter(Boolean))];
+    const cities = (t.stops||[]).map(s => s.city).filter(Boolean);
+    return `<div class="card"><div class="trip-h"><span class="trip-d">${esc(ym(t.date))}</span><span class="trip-c">${esc(ccs.map(cname).join("、") || "（未填國家）")}</span></div>
+      ${cities.length ? `<div class="trip-s">${esc(cities.join("、"))}</div>` : ""}
+      ${t.note ? `<div class="trip-n">${esc(t.note)}</div>` : ""}
+      ${thumbs(photosOf(t.id), ym(t.date))}
+      </div>`;
+  }).join("") : `<div class="card">還沒有旅行紀錄。</div>`;
+}
+function renderCList(){
+  const V = visited(); const G = {};
+  V.forEach((v,k) => { const c = contOf(k) || "其他"; (G[c] = G[c] || []).push(k); });
+  $("#clist").innerHTML = CONT.concat("其他").filter(c => G[c]).map(c => `<div class="ct-g"><b>${c}（${G[c].length}）</b>${
+    G[c].sort((a,b) => cname(a).localeCompare(cname(b),"zh-Hant-TW")).map(k => `<button type="button" class="chip${S.selC===k?" on":""}" data-cc="${esc(k)}">${esc(cname(k))}</button>`).join("")}</div>`).join("")
+    || `<div class="card">去過的國家會在這裡依洲別列出。</div>`;
+}
+function renderCInfo(){
+  const box = $("#cinfo"); const cc = S.selC;
+  if (!cc){ box.innerHTML = ""; return; }
+  const T = S.trips.filter(t => (t.stops||[]).some(s => s.cc === cc)).sort((a,b) => (b.date||"").localeCompare(a.date||""));
+  box.innerHTML = `<div class="card info"><div class="trip-h"><span class="trip-c" style="font-size:20px">${esc(cname(cc))}</span><span class="al">${esc(contOf(cc))}</span></div>
+    ${cc === "TW" ? `<div class="trip-s">家。</div>` : T.length ? T.map(t => `<div class="trip-s"><b>${esc(ym(t.date))}</b>　${esc((t.stops||[]).filter(s => s.cc === cc).map(s => s.city).filter(Boolean).join("、") || "未填城市")}</div>`).join("") : `<div class="trip-s">還沒去過。</div>`}
+    ${thumbs(T.flatMap(t => photosOf(t.id)), cname(cc))}
+    <div class="acts"><button type="button" class="sm" id="cx">關閉</button></div></div>`;
+}
+function renderVisited(){ renderTally(); drawVisited(); renderTrips(); renderCList(); renderCInfo(); }
+
+/* ---------- photos: trips.json 的 photos:["檔名.jpg"]；原圖 photos/<trip>/，縮圖 photos/<trip>/s/ ---------- */
+const photosOf = id => S.photos.filter(p => p.trip === id);
+const enc = s => encodeURIComponent(s);
+const src = p => `photos/${enc(p.trip)}/${enc(p.f)}`;
+const thumbSrc = p => `photos/${enc(p.trip)}/s/${enc(p.f)}`;
+function thumbs(list, label){
+  return list.length ? `<div class="ths">${list.map(p => `<button type="button" class="th" data-ph="${esc(p.id)}" aria-label="${esc(label)} 的相片"><img loading="lazy" src="${thumbSrc(p)}" alt=""></button>`).join("")}</div>` : "";
+}
+function openBox(id){
+  const p = S.photos.find(x => x.id === id); if (!p) return;
+  S.box = {list:photosOf(p.trip), i:0}; S.box.i = S.box.list.findIndex(x => x.id === id);
+  $("#lb").hidden = false; document.body.style.overflow = "hidden"; showBox(); $("#lbx").focus();
+}
+function showBox(){
+  const b = S.box, p = b.list[b.i], t = S.trips.find(x => x.id === p.trip) || {};
+  $("#lbi").src = src(p);
+  $("#lbc").textContent = `${ym(t.date)}　${[...new Set((t.stops||[]).map(s => s.cc))].map(cname).join("、")}　${b.i+1} / ${b.list.length}`;
+  $("#lbp").disabled = b.i === 0; $("#lbn").disabled = b.i === b.list.length - 1;
+}
+function closeBox(){ $("#lb").hidden = true; document.body.style.overflow = ""; S.box = null; }
+function stepBox(d){ if (!S.box) return; const i = S.box.i + d; if (i < 0 || i >= S.box.list.length) return; S.box.i = i; showBox(); }
+
+/* ---------- flights ---------- */
+function buildDest(){
+  const M = new Map();
+  for (const r of S.R.routes){
+    if (!M.has(r.i)) M.set(r.i, {i:r.i, zh:r.zh, en:r.en, cc:r.cc, rg:r.rg, la:r.la, lo:r.lo, r:{}});
+    const d = M.get(r.i); d.r[r.o] = Object.assign({}, r, {t:r.m || r.est, e:!r.m});
+  }
+  S.dest = [...M.values()];
+}
+function visibleDest(){
+  const q = S.q.toLowerCase();
+  return S.dest.filter(d => (S.ap === "all" || d.r[S.ap]) && (S.rg === "全部" || d.rg === S.rg) &&
+    (!q || [d.zh, d.en, d.i, cname(d.cc), ...Object.values(d.r).flatMap(r => r.al)].join(" ").toLowerCase().includes(q)));
+}
+const tOf = (d, o) => d.r[o] ? d.r[o].t : null;
+const tMin = d => Math.min(...["TPE","KHH"].filter(o => (S.ap === "all" || S.ap === o) && d.r[o]).map(o => d.r[o].t));
+function drawFlights(){
+  if (!MF || !S.R || !layout(MF)) return;
+  const V = visited(), L = visibleDest(), O = S.R.origins;
+  drawLand(MF, d => "c" + (d.id === "TW" ? " home" : V.has(d.id) ? " tint" : ""), null);
+  const arcs = [];
+  L.forEach(d => ["TPE","KHH"].forEach(o => { if (d.r[o] && (S.ap === "all" || S.ap === o)) arcs.push({d, o, b:band(d.r[o].t)}); }));
+  arcs.sort((a,b) => b.b - a.b);
+  MF.lines.selectAll("path").data(arcs, a => a.o + a.d.i).join("path")
+    .attr("class", a => "arc" + (S.hi ? (S.hi === a.d.i ? " hi" : " dim") : ""))
+    .attr("stroke", a => bcol(a.b))
+    .attr("d", a => MF.path({type:"LineString", coordinates:[[O[a.o].lo, O[a.o].la],[a.d.lo, a.d.la]]}));
+  const dots = L.map(d => ({d, b:band(tMin(d))})).concat(Object.entries(O).map(([k,o]) => ({o:k, la:o.la, lo:o.lo})));
+  MF.dots.selectAll("circle").data(dots, x => x.o || x.d.i).join("circle")
+    .attr("class", x => x.o ? "odot" : "ddot" + (S.hi === x.d.i ? " hi" : ""))
+    .attr("fill", x => x.o ? null : bcol(x.b))
+    .attr("cx", x => MF.proj(x.o ? [x.lo, x.la] : [x.d.lo, x.d.la])[0])
+    .attr("cy", x => MF.proj(x.o ? [x.lo, x.la] : [x.d.lo, x.d.la])[1])
+    .attr("data-r", x => x.o ? 4.5 : 3.6).attr("r", function(){ return +this.dataset.r / Math.sqrt(MF.k); })
+    .on("mousemove", (e,x) => showTip(MF, e, x.o ? O[x.o].zh + "機場" : `${x.d.zh}　${["TPE","KHH"].filter(o => x.d.r[o]).map(o => O[o].zh + " " + (x.d.r[o].e ? "約 " : "") + fmt(x.d.r[o].t)).join("｜")}`))
+    .on("mouseleave", () => hideTip(MF))
+    .on("click", (e,x) => { if (x.o) return; e.stopPropagation(); hiDest(x.d.i, true); });
+}
+function timeCell(d, o){
+  const r = d.r[o]; if (!r) return "";
+  return `${r.e ? "約 " : ""}${fmt(r.t)}${r.e ? `<span class="tag e">估算</span>` : ""}`;
+}
+function renderTable(){
+  const V = visited(); let L = visibleDest();
+  const k = S.sort, dir = S.dir;
+  const key = d => k === "name" ? d.zh : k === "km" ? (d.r.TPE || d.r.KHH).km : k === "t" ? tMin(d) : (tOf(d, k) ?? 1e9);
+  L.sort((a,b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y,"zh-Hant-TW") : x - y) * dir; });
+  $("#tbl tbody").innerHTML = L.map(d => {
+    const rs = Object.values(d.r);
+    const al = [...new Set(rs.flatMap(r => r.al))];
+    const tags = (rs.some(r => r.s) ? `<span class="tag s">季節性</span>` : "") + (rs.some(r => r.wk) ? `<span class="tag e">待確認</span>` : "");
+    const nt = [...new Set(rs.flatMap(r => r.nt))];
+    return `<tr data-i="${esc(d.i)}"${S.hi === d.i ? ' class="hi"' : ""}><td><span class="bd" style="background:${bcol(band(tMin(d)))}"></span><b>${esc(d.zh)}</b><span class="iata">${esc(d.i)}</span>${tags}</td>
+      <td>${esc(cname(d.cc))}${V.has(d.cc) ? `<span class="tag v">去過</span>` : ""}</td>
+      <td class="n">${(d.r.TPE || d.r.KHH).km.toLocaleString()} km</td>
+      <td class="n">${timeCell(d,"TPE")}</td><td class="n">${timeCell(d,"KHH")}</td>
+      <td class="al">${esc(al.join("、") || "未確認")}${nt.length ? `<br>${esc(nt.join("；"))}` : ""}</td></tr>`;
+  }).join("") || `<tr><td colspan="6">沒有符合的航點。</td></tr>`;
+}
+function renderFlights(){
+  if (!S.R) return;
+  const n = o => S.dest.filter(d => d.r[o]).length;
+  const cs = new Set(S.dest.map(d => d.cc));
+  const far = S.dest.reduce((a,d) => { const r = d.r.TPE || d.r.KHH; return r.km > a.km ? {km:r.km, zh:d.zh} : a; }, {km:0});
+  $("#fsum").textContent = `桃園直飛 ${n("TPE")} 個航點、小港 ${n("KHH")} 個，共 ${S.dest.length} 個城市、${cs.size} 個國家或地區；最遠是${far.zh}（${far.km.toLocaleString()} km）。`;
+  document.querySelectorAll("[data-ap]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ap === S.ap));
+  const base = S.dest.filter(d => S.ap === "all" || d.r[S.ap]);
+  $("#rgs").innerHTML = RG.map(r => { const c = r === "全部" ? base.length : base.filter(d => d.rg === r).length;
+    return c ? `<button type="button" class="chip${S.rg===r?" on":""}" data-rg="${r}">${r} ${c}</button>` : ""; }).join("");
+  document.querySelectorAll("[data-s]").forEach(b => { const on = S.sort === b.dataset.s; b.textContent = b.textContent.replace(/ [▲▼]$/,"") + (on ? (S.dir > 0 ? " ▲" : " ▼") : ""); });
+  drawFlights(); renderTable();
+}
+function hiDest(i, scroll){
+  S.hi = S.hi === i ? null : i; drawFlights(); renderTable();
+  if (scroll && S.hi){ const tr = document.querySelector(`#tbl tr[data-i="${CSS.escape(i)}"]`); tr && tr.scrollIntoView({block:"center", behavior:"smooth"}); }
+}
+
+/* ---------- tabs ---------- */
+function route(){
+  const f = location.hash === "#flights";
+  $("#pv").hidden = f; $("#pf").hidden = !f;
+  $("#tv").toggleAttribute("aria-current", !f); $("#tf").toggleAttribute("aria-current", f);
+  if (f) $("#tf").setAttribute("aria-current","page"); else $("#tv").setAttribute("aria-current","page");
+  requestAnimationFrame(() => f ? renderFlights() : drawVisited());
+}
+
+/* ---------- events ---------- */
+$("#cinfo").addEventListener("click", e => {
+  if (e.target.id === "cx"){ S.selC = null; renderVisited(); return; }
+  const t = e.target.closest("[data-ph]"); if (t) openBox(t.dataset.ph);
+});
+$("#clist").addEventListener("click", e => { const b = e.target.closest("[data-cc]"); if (!b) return; S.selC = S.selC === b.dataset.cc ? null : b.dataset.cc; renderVisited(); $("#cinfo").scrollIntoView({block:"nearest", behavior:"smooth"}); });
+$("#trips").addEventListener("click", e => {
+  const t = e.target.closest("[data-ph]"); if (t) openBox(t.dataset.ph);
+});
+$("#lbp").addEventListener("click", () => stepBox(-1));
+$("#lbn").addEventListener("click", () => stepBox(1));
+$("#lbx").addEventListener("click", closeBox);
+$("#lb").addEventListener("click", e => { if (e.target.id === "lb") closeBox(); });
+document.addEventListener("keydown", e => { if (!S.box) return; if (e.key === "Escape") closeBox(); if (e.key === "ArrowLeft") stepBox(-1); if (e.key === "ArrowRight") stepBox(1); });
+let sx = null;
+$("#lb").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, {passive:true});
+$("#lb").addEventListener("touchend", e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) stepBox(dx < 0 ? 1 : -1); });
+document.querySelectorAll("[data-ap]").forEach(b => b.addEventListener("click", () => { S.ap = b.dataset.ap; S.hi = null; renderFlights(); }));
+$("#rgs").addEventListener("click", e => { const b = e.target.closest("[data-rg]"); if (!b) return; S.rg = b.dataset.rg; S.hi = null; renderFlights(); });
+$("#q").addEventListener("input", e => { S.q = e.target.value.trim(); renderFlights(); });
+$("#tbl thead").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; const k = b.dataset.s; S.dir = S.sort === k ? -S.dir : 1; S.sort = k; renderFlights(); });
+$("#tbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; hiDest(tr.dataset.i, false); $("#mf").scrollIntoView({block:"nearest", behavior:"smooth"}); });
+window.addEventListener("hashchange", route);
+
+/* ---------- boot ---------- */
+async function boot(){
+  $("#lg").innerHTML = BAND.map((b,i) => `<span><i style="background:${bcol(i)}"></i>${b[0]}</span>`).join("") + `<span><i style="background:var(--home);width:9px;height:9px;border-radius:50%"></i>桃園／小港</span>`;
+  try {
+    const get = f => fetch(f, {cache:"no-cache"}).then(x => { if (!x.ok) throw new Error(f); return x.json(); });
+    const [w, r, t] = await Promise.all([get("world.json"), get("routes.json"), get("trips.json")]);
+    S.trips = t;
+    S.photos = t.flatMap(x => (x.photos || []).map((f, i) => ({id:x.id + "/" + f, trip:x.id, f, n:i})));
+    S.feats = topojson.feature(w, w.objects.countries).features.filter(f => f.id);
+    S.feats.forEach(f => { if (!S.byCC.has(f.id)) S.byCC.set(f.id, f); });
+    S.R = r; buildDest();
+  } catch(e){ msg("地圖資料載入失敗，請重新整理頁面。"); return; }
+  $("#foot").textContent = `飛行時間是台灣出發的去程表定時間（時:分），資料取自 FlightConnections 與維基百科各機場頁，查詢日期 ${S.R.asof}。標「估算」的是查不到時刻，依距離推算（約 ${Math.round(S.R.fit[0])} 分鐘＋每小時 ${Math.round(60 / S.R.fit[1])} 公里）。回程時間會不同：往北美的回程通常多 1–2 小時，往歐洲的回程通常少約 2 小時。標「季節性」的有部分航空公司只在特定季節飛，「待確認」是只有維基列出、其他來源沒看到的航線。航線變動時請叫 Claude 重查。`;
+  MV = makeMap($("#mv"), $("#tipv")); MF = makeMap($("#mf"), $("#tipf"));
+  MF.svg.on("click", e => { if (e.target.tagName !== "circle" && S.hi){ S.hi = null; drawFlights(); renderTable(); } });
+  const ro = new ResizeObserver(() => { location.hash === "#flights" ? drawFlights() : drawVisited(); });
+  ro.observe($("#mv")); ro.observe($("#mf"));
+  renderVisited(); route();
+}
+boot();
+}
+</script>
+</body>
+</html>
