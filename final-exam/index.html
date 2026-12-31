@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1989fa">
+<title>外科部住院醫師期末筆試（外專模擬考）</title>
+<style>
+  /* 版面比照 exam-practice 的模擬考頁（MockExam.vue＋Vant 元件外觀） */
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; background:#f7f8fa; color:#323233; font-size:18px; line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; }
+  button, input { font:inherit; }
+  button { cursor:pointer; }
+  .page { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+  .nav { flex:none; position:relative; height:54px; background:#fff; border-bottom:1px solid #ebedf0;
+    display:flex; align-items:center; justify-content:center; }
+  .nav b { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .nav .who { position:absolute; left:16px; max-width:32%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; color:#969799; }
+  .nav button { position:absolute; right:4px; height:44px; padding:0 14px; border:0; background:none; color:#1989fa; font-size:17px; }
+  .scroll { flex:1 1 auto; min-height:0; overflow-y:auto; }
+  .stem { padding:18px 16px; line-height:1.7; font-size:19px; overflow-wrap:anywhere; }
+  .tag { display:inline-block; background:#1989fa; color:#fff; border-radius:99px; padding:0 9px; font-size:14px; line-height:22px; margin-right:8px; }
+  .stem small { color:#888; font-size:15px; margin-right:6px; }
+  .opts { margin:8px 0; background:#fff; }
+  .opt { display:flex; width:100%; align-items:flex-start; text-align:left; gap:12px; padding:13px 16px; border:0; background:#fff; color:inherit; font-size:18px; line-height:28px; overflow-wrap:anywhere; }
+  .opt + .opt { border-top:1px solid #ebedf0; }
+  .opt:active { background:#f2f3f5; }
+  .opt.picked { background:#eef4ff; }
+  .opt i { flex:none; width:23px; height:23px; margin-top:2px; border:1px solid #c8c9cc; border-radius:50%; position:relative; background:#fff; }
+  .opt.picked i { background:#1989fa; border-color:#1989fa; }
+  .opt.picked i::after { content:""; position:absolute; left:7px; top:3px; width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .opt span { min-width:0; }
+  .acts { display:flex; gap:8px; padding:12px 16px 20px; }
+  .btn { border:1px solid #dcdee0; background:#fff; color:#323233; border-radius:4px; padding:0 12px; height:40px; font-size:16px; white-space:nowrap; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.round { border-radius:99px; }
+  .btn.plain { color:#1989fa; border-color:#1989fa; }
+  .btn.primary { background:#1989fa; border-color:#1989fa; color:#fff; }
+  .btn.warn { color:#b85a24; border-color:#ff976a; }
+  .btn.block { width:100%; height:48px; font-size:18px; }
+  .foot { flex:none; display:flex; gap:8px; background:#fff; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid #e5e5e5; box-shadow:0 -2px 8px rgba(0,0,0,.06); }
+  .foot .btn { padding:0 6px; }
+  .mask { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:10; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; max-height:78%; display:flex; flex-direction:column; background:#fff; border-radius:16px 16px 0 0; }
+  .card-head { padding:14px 16px 8px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f0f0f0; }
+  .legend { font-size:13px; color:#777; display:flex; align-items:center; gap:4px; }
+  .dot { width:11px; height:11px; border-radius:2px; margin-left:8px; border:1px solid #ccc; }
+  .dot.a { background:#1989fa; border-color:#1989fa; } .dot.m { background:#ff976a; border-color:#ff976a; }
+  .card-scroll { overflow-y:auto; padding:8px 12px; }
+  .sec { font-size:14px; color:#777; margin:10px 4px 6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:7px; }
+  .cell { height:40px; border:1px solid #ddd; border-radius:4px; background:#fff; color:#666; font-size:15px; padding:0; font-variant-numeric:tabular-nums; }
+  .cell.answered { background:#1989fa; border-color:#1989fa; color:#fff; }
+  .cell.marked { border:2px solid #ff976a; }
+  .cell.marked:not(.answered) { background:#fff4ec; color:#a8541f; }
+  .cell.current { outline:2px solid #07c160; outline-offset:1px; }
+  .card-foot { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid #f0f0f0; }
+  .dialog { position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); width:min(340px,90vw); background:#fff; border-radius:16px; overflow:hidden; text-align:center; }
+  .dialog h3 { margin:0; padding:24px 20px 0; font-size:18px; font-weight:600; }
+  .dialog p { margin:0; padding:8px 22px 24px; font-size:16px; color:#646566; white-space:pre-line; }
+  .dialog div { display:flex; border-top:1px solid #ebedf0; }
+  .dialog button { flex:1; height:52px; border:0; background:#fff; }
+  .dialog button + button { border-left:1px solid #ebedf0; }
+  .dialog .ok { color:#1989fa; }
+  .start { padding:20px 16px; }
+  .start h1 { font-size:21px; line-height:1.4; margin:8px 0 6px; }
+  .start p { color:#646566; font-size:16px; margin:0 0 18px; }
+  .field { display:flex; align-items:center; gap:12px; background:#fff; border-radius:8px; padding:6px 16px; margin-bottom:18px; }
+  .field input { flex:1; min-width:0; height:44px; border:0; outline:0; background:none; }
+  .field:focus-within { box-shadow:0 0 0 2px #1989fa; }
+  :is(button):focus-visible { outline:2px solid #07c160; outline-offset:-2px; }
+  .done { text-align:center; padding:80px 16px; }
+  .done .ic { width:64px; height:64px; margin:0 auto 14px; border-radius:50%; background:#07c160; color:#fff; font-size:38px; line-height:64px; }
+  .done h1 { font-size:22px; margin:0 0 6px; }
+  @media (min-width:800px) { .inner { max-width:800px; margin:0 auto; } .foot .inner { width:100%; } }
+  .foot .inner { display:flex; gap:8px; flex:1; }
+</style>
+</head>
+<body>
+<div class="page" id="startPage" hidden>
+  <div class="nav"><b>期末筆試</b></div>
+  <div class="scroll"><form class="start inner" id="startForm">
+    <h1>外科部住院醫師期末筆試（外專模擬考）</h1>
+    <p>共 100 題，全部單選，依科別排列。作答會暫存在這台裝置，交卷後才會送出，且無法再修改。</p>
+    <label class="field">姓名<input id="nm" autocomplete="name" maxlength="40" placeholder="請輸入姓名"></label>
+    <button class="btn primary round block" id="startBtn">開始作答</button>
+  </form></div>
+</div>
+
+<div class="page" id="examPage" hidden>
+  <div class="nav"><span class="who" id="who"></span><b id="navSeq"></b><button id="navSend">交卷</button></div>
+  <div class="scroll" id="scroll"><div class="inner">
+    <div class="stem"><span class="tag">單選</span><small id="qno"></small><span id="stem"></span></div>
+    <div class="opts" id="opts" role="radiogroup" aria-labelledby="stem"></div>
+    <div class="acts"><button class="btn" id="mark"></button><button class="btn" id="clear">清除作答（留白）</button></div>
+  </div></div>
+  <div class="foot"><div class="inner">
+    <button class="btn round" id="prev" style="flex:2">← 上一題</button>
+    <button class="btn round plain" id="openCard" style="flex:3"></button>
+    <button class="btn round primary" id="next" style="flex:2"></button>
+  </div></div>
+</div>
+
+<div class="page" id="donePage" hidden><div class="done"><div class="ic">✓</div><h1>已交卷</h1><p id="doneMsg"></p></div></div>
+
+<div class="mask" id="cardMask" hidden><div class="sheet" role="dialog" aria-label="答題卡">
+  <div class="card-head"><b>答題卡</b><span class="legend"><i class="dot a"></i>已作答<i class="dot m"></i>標記<i class="dot"></i>未作答</span></div>
+  <div class="card-scroll" id="cards"></div>
+  <div class="card-foot"><button class="btn primary block" id="cardSend">交卷</button></div>
+</div></div>
+
+<div class="mask" id="dlgMask" style="z-index:20" hidden><div class="dialog" role="alertdialog" aria-labelledby="dlgT" aria-describedby="dlgM">
+  <h3 id="dlgT"></h3><p id="dlgM"></p><div><button id="dlgNo">取消</button><button class="ok" id="dlgOk">確認</button></div>
+</div></div>
+
+<script type="module">
+const Q = [{"s": "消化外科", "q": "有關迷走神經的敘述何者正確？", "o": ["是交感神經", "抑制胃酸分泌", "右側迷走神經位於胃前壁", "Nerve of Latarjet沿著胃小彎到達胃竇", "左側迷走神經位於胃後壁"]}, {"s": "消化外科", "q": "有關Duodenal stump leak之發生，何者錯誤？", "o": ["與Duodenal ulcer太大，發炎厲害有關", "緊密縫合可以避免發生", "施行BillrothⅡ手術後，約有1~4﹪發生", "與Afferent loop阻塞有關", "近來死亡率已下降到5﹪左右"]}, {"s": "消化外科", "q": "腹部手術後造成小腸沾粘，阻塞時，何者錯誤？", "o": ["鼻胃管減壓及禁食是有需要的", "補充體液及電解質是有需要的", "腹部X光攝影，有時須反覆檢查", "上消化道鋇劑攝影是必須的，以確定阻塞位置", "有小腸扭轉或缺血現象時，宜手術處理"]}, {"s": "消化外科", "q": "何種手術後，容易造成胃排空不良？", "o": ["幽門成形術", "部份胃切除術", "高選擇性迷走神經切除術", "次全胃切除術", "迷走神經幹切除術加胃竇切除術"]}, {"s": "消化外科", "q": "下列何者不是右側肝癌接受右葉切肝手術的禁忌（ contraindication）？", "o": ["合併左側肝癌", "ICG15' > 30﹪", "侵犯主門靜脈", "侵犯右側肝靜脈", "大量腹水"]}, {"s": "消化外科", "q": "有關Mucocele of Appendix，下列敘述何者有誤？", "o": ["在組織學上可分 4 types，有良性及惡性兩種", "Mucocele rupture會形成pseudomyxoma peritonei", "施行Appendectomy手術治療是不夠的", "在施行Appendectomy時應小心，不要弄破mucocele", "可能與卵巢Mucinous tumors，同時發生"]}, {"s": "消化外科", "q": "一位50歲女性，有肝炎及膽結石病史，因上腹部疼痛至急診室求診，理學檢查上腹部有壓痛，有輕微反彈痛，鞏膜可見有輕微黃疸，白血球17000/cu mm, amylase 1040U/L，最可能之診斷是？", "o": ["急性膽囊炎", "胃穿孔", "肝炎", "膽石性胰臟炎", "肝膿瘍"]}, {"s": "消化外科", "q": "下列有關小腸惡性腫瘤之敘述，何者錯誤？", "o": ["以腺癌最多，佔30~50﹪", "腺癌較常見於Duodenum", "常以腹痛及體重減輕來表現", "大多數可在術前診斷出來", "大多數（約2/3）診斷出來時，已發現轉移"]}, {"s": "外科基礎", "q": "有關人類惡性腫瘤之描述，下列何者有誤？", "o": ["惡性腫瘤最常轉移的位置之一為肺臟及肋膜", "轉移器官或組織的數目，以及轉移的位置，是影響病人 存活的重要因素", "手術切除肺臟、肝臟或腦部的單一轉移病灶，有機會延 長病人存活", "尿中Bence Jones protein是淋巴癌的腫瘤生物指標（ tumor biomarker）", "血液中癌胚蛋白（carcinoembryonic protein, CEA）的 敏感及專一性並不佳，但可做為手術後追蹤腫瘤復發的參 考"]}, {"s": "外科基礎", "q": "下列何種情形使用靜脈營養（Parenteral nutrition）治療較無效？", "o": ["Gastrointestinal cutaneous fistula", "Renal failure (acute tubular necrosis)", "Short bowel syndrome", "Acute chemotherapy toxicity", "Prolonged respiratory support"]}, {"s": "外科基礎", "q": "後腹膜腔外傷之敘述何者正確？", "o": ["正擴大之後腹腔血腫要予探查", "腎臟周圍之側面穩定血腫，要予以探查有否腎臟外傷", "骨盆腔骨折引起骨盆血腫需探查之", "腹膜腔其他外傷控制之後，中央後腹膜腔血腫不必再探 查", "後腹膜腔血腫一律用手以壓迫止血法止血"]}, {"s": "外科基礎", "q": "下列何項荷爾蒙並不是結合至細胞內接受器而產生作用？", "o": ["androgens", "thyroid hormones", "retinoic acid", "calciteriol", "glucagon"]}, {"s": "外科基礎", "q": "對於肝硬化之病人，以下何者不正確？", "o": ["有腹水存在時，發現有臍部疝氣(umbilical hernia)，若非 incarceration，不需急診手術。", "Child B的病人於膽囊炎石，可施行腹腔鏡手術。", "急性肝炎時，盡量避免手術。", "C型肝炎的病人不宜接受腹腔鏡膽囊切除手術。", "肝硬化病人往往合併營養不良(malnutrition)"]}, {"s": "外科基礎", "q": "一位病人,叫他時會張開眼睛,只回答一些不適當的單字,對疼痛刺激會主動撥開測試者的手,請問這位病人的 GCS(Glasgow Coma Scale)為幾分？", "o": ["9", "10", "11", "12", "13"]}, {"s": "外科基礎", "q": "甲狀腺手術後當天的臨床照護，最應注意的是？", "o": ["檢查頸部有無出血或血腫，有無立即在手術的必要", "有無神經沙啞，評估喉返神經功能", "檢次血鈣濃度，評估副甲狀腺功能", "肺部聽診，評估有無肺塌陷引起之術後發燒", "B+C"]}, {"s": "外科基礎", "q": "外科手術機器（Robotic）最大的優勢為除了提供3D影像，還包括機器手臂可以提供幾個自由度 (Degree of freedom of motion)？", "o": ["1 degree", "3 degrees", "5 degrees", "7 degrees", "9 degrees"]}, {"s": "肝膽胰外科", "q": "關於gall stone ileus何者為非？", "o": ["造成小腸mechanical obstruction", "Gall stone經由common bile duct掉到小腸造成阻塞", "20-50﹪病人可在KUB看到pneumobilia", "最常阻塞的地方為terminal ileum", "在年紀大的病患，手術方式以enterotomy and stone removal即可"]}, {"s": "肝膽胰外科", "q": "根據ISPGS (International Study Group of Pancreatic Surgery)對胰臟手術，術後發生pancreatic fistula的定義為何？", "o": ["術後第三天，引流管測得的amylase level > 5 times normal serum level", "術後第三天，引流管測得的lipase level > 5 times normal serum level", "術後第七天，引流管測得的amylase level > 5 times normal serum level", "術後第七天，引流管測得的lipase level > 5 times normal serum level", "術後第三天，引流管測得的amylase level > 3 times normal serum level"]}, {"s": "肝膽胰外科", "q": "有關肝臟之pyogenic abscess，下列敘述何者不正確?", "o": ["在亞洲肝內結石及膽管炎是造成肝膿瘍常見的原因", "因外傷所造成的肝膿瘍往往會延遲數週後才發病", "肝膿瘍在肝內的分布左右葉各占50%", "典型肝膿瘍的症狀為發燒、黃疸、右上腹痛", "只用抗生素治療的話，死亡率可高達50-100%"]}, {"s": "肝膽胰外科", "q": "關於胰臟神經內分泌腫瘤（Pancreatic Neuroendocrine Tumors (PNETs)），下列何者為非？", "o": ["可分成功能性和非功能性", "當中以胃泌性瘤為最常見", "手術切除是主要治療方式", "常見遠處轉移的器官是肝臟", "在電腦斷層上大多表現為富血管性(hypervascular)的病 灶"]}, {"s": "肝膽胰外科", "q": "關於總膽管囊腫(Choledochal cyst)，下列何者錯誤?", "o": ["目前認為發生的原因是遠端總膽管與胰管形成long common channel造成胰液逆流至總膽管所致", "三個典型症狀為黃疸、腹部腫塊及發燒", "發生惡性變化的機率與接受囊腫切除手術的年齡有關", "目前標準的手術方式為肝外囊腫切除並進行Roux-en-Y hepaticojejunostomy", "Caroli Disease(type V)的長期預後不佳，容易產生肝膿 瘍、肝衰竭、門脈高壓及膽管癌"]}, {"s": "肝膽胰外科", "q": "下列有關急性胰臟炎, 何者不正確?", "o": ["診斷 至少要有下列2項以上符合: 腹痛; serum lipase or amylase level 等於或高於 3倍; CT (image)符合.", "評估 necrotizing pancreatitis 最好的是contrast- enhanced CT 的portal venous phase", "Ranson criteria score 4 的病人是屬於severe acute pancreatitis", "對Mild acute pancreatitis 的病人, ERCP 是常規處置", "Local complications 包括: peripancreatic fluid collection), pancreatic necrosis, pancreatic pseudocyst, pancreatic ascites, pancreatocutaneous fistula"]}, {"s": "肝膽胰外科", "q": "下列何項不是住院時評估非膽結石引起急性胰臟炎的 Ranson's criteria？", "o": ["Age > 70 year", "WBC > 16000 cells/mm3", "Blood glucose > 200 mg/dL", "Serum lactate dehydrogenase >350 IU/L", "AST > 250 U/dL"]}, {"s": "肝膽胰外科", "q": "黃女士，50歲，體檢時超音波發現胰臟尾部有直徑4.5公分的hypoechoic mass，電腦斷層呈現cystic tumor with eggshell calcification，沒有主胰管擴張，EUS-FNA cystic fluid ( CEA 200 ng/ml，amylase 45 U/L)．下列有關黃女士的胰臟腫瘤，何者正確？ 1. 只有20%腫瘤 CT會呈現eggshell calcification 2. 有特徵性卵巢樣間質（ovarian stroma） 3. 可產生粘蛋白阻塞主胰管 4. 因無症狀，不考慮開刀", "o": ["(1)+(2)", "(1)+(3)", "(2)+(3)", "(2)+(4)", "(1)+(4)"]}, {"s": "乳房外科", "q": "以下何者較不適合施行乳房保留手術治療？", "o": ["乳癌大小3公分", "乳癌合併淋巴轉移", "多發性乳癌", "原位癌", "35歲以下患者"]}, {"s": "乳房外科", "q": "下列哪一型乳管原位癌（ductal carcinoma in situ）最常在乳房攝影X光上形成特殊的微細鈣化表現？", "o": ["Comedo type", "Cribriform type", "Micropapillary type", "Papillary type", "Solid type"]}, {"s": "乳房外科", "q": "下列何種乳癌患者的特質不是癌病在侵犯乳頭及乳暈（ nipple-areolar complex）之高危險因子？", "o": ["原發癌位於乳暈下方", "原發癌大小大於2公分", "發病年齡大於50歲", "併有淋巴結轉移", "Paget's disease"]}, {"s": "乳房外科", "q": "用核磁共振攝影（MRI）進行乳房檢查之適應症（ indication）如下，何者最不適宜？", "o": ["裝填義乳之乳房", "曾開過刀留下疤痕之乳房", "具有叢狀（clustered）或瀰漫性（disseminated）微細 鈣化之乳房", "曾進行過乳房保留手術治療", "注射過矽膠之乳房"]}, {"s": "乳房外科", "q": "關於乳房腫瘤的診斷，下列敘述何者錯誤？", "o": ["因目前乳癌手術與治療的演進，為診斷乳癌取得病理切 片應以Needle core biopsy方式為主，乳房腫瘤切除之切片 手術應在臨床及影像診斷與病理結果不一致時才實行。", "為了美觀考量，關於乳房腫瘤切除手術切口方向的選擇 ，腫瘤靠近乳暈應沿乳暈邊緣(per-areola incision)，乳房下 半部選擇曲線方向(curvilinear incision)，乳房上半部選擇輻 射狀(radial incision)較佳。", "對於乳房攝影發現的不正常鈣化，可以Excisional biopsy with needle localization的方式診斷，切除的檢體也 須進一步攝影檢查，視切除範圍是否適當。", "診視可能乳癌患者，根據NCCN Guideline，若臨床已發 現疑似轉移的淋巴結，應在乳癌手術前對淋巴結進行細針 穿刺細胞學檢查(Fine Needle Aspiration)或粗針核心穿刺切 片檢查(Core biopsy)。", "承(D)，若檢查結果為陰性，手術時仍須作前哨淋巴結 mapping and excision。"]}, {"s": "整形外科", "q": "異體（allograft）皮膚移植在早期能被宿主以自體（ autograft）皮膚移植方式所接受，隨後即產生排斥反應，此被接受的時間，大約是？", "o": ["少於5天", "5天到7天", "7天到10天", "14天以上", "30天以上"]}, {"s": "整形外科", "q": "化學性燒傷（chemical burn）中之 phenol 燒傷，用下列何者沖洗最好？", "o": ["calcium gluconate", "H2O2", "DMSO (dimethyl sulfoxide)", "PEG (polyethylene glycol)", "EDTA (ethylenediaminetetraacetic acid)"]}, {"s": "整形外科", "q": "在燒傷的營養治療中，補充下列何種 Amino acid，最有助於傷口之癒合，並提升免疫能力？", "o": ["Branched Chain Amins acid (BACC)", "Leucine及Valine", "Iso-leucine", "Arginine及Glutamine", "Alanine"]}, {"s": "整形外科", "q": "38歲男性病人，因騎機車車禍而面部受傷，到急診處時，上下顎無法打開（Trismus），手術時應採取何種方式？", "o": ["開放式整復式（open reduction），以wire或miniplate整 復固定", "用Gillies approach，把骨折部位復位即可", "開放性復整後，應把上下顎以Arch Bar固定6星期", "麻醉後，把下顎骨強力拉開，使嘴巴打開即可", "不須要手術，等一陣子受傷部分消腫，嘴巴自然就可打 開"]}, {"s": "整形外科", "q": "扳機指 (trigger finger)，為一種 stenosing tenosynovitis，請問扳機指是發生於下列哪一個 pulley 的位置？", "o": ["A1", "A2", "A3", "A4", "A5"]}, {"s": "神經外科", "q": "下列病變中最少引起外傷後癲癇症者為？", "o": ["腦內出血", "硬腦膜下出血", "硬腦膜上出血", "腦挫傷", "壓陷性顱骨骨折"]}, {"s": "神經外科", "q": "關於Dandy-Walker syndrome以下何者為非？", "o": ["Hydrocephalus with dilated 4th ventricle", "Posterior fossa cyst with elevation of tentorium", "The absence of cerebellar vermis", "Posteolateral displacement of cerebellar hemispheres", "Increased intracranial pressure"]}, {"s": "神經外科", "q": "有關middle cerebral artery (MCA，中大腦動脈)，何者為非？", "o": ["MCA支配大腦半球範圍比前、後大腦動脈大", "大腦半球的血液供給，約50﹪來自MCA", "MCA也有供給頂葉", "腦血栓最常發生在MCA", "優位側的MCA又可稱artery of aphasia"]}, {"s": "神經外科", "q": "下列有關Central cord syndrome的描述何者為非？", "o": ["常見於老人", "常肇因Hyperflexion injury", "Upper extremity motor weakness大於lower extremity motor weakness", "會有urinary retension", "患者常伴隨有cervical stenosis"]}, {"s": "神經外科", "q": "30歲女性發生車禍，頸部產生嚴重的疼痛，無法轉勳，手腳無麻木、疼痛或無力的感覺，頸部Ｘ光檢查無特殊發現。下列敘述何者不適當？", "o": ["立即安排dynamic view of cervical spine", "給予neck collar", "建議complete bed rest", "留院觀察治療", "給予NSAID"]}, {"s": "器官移植", "q": "腎臟移植後三天拔除導尿管，病人小便量減少，移植位置腫脹，腎功能變差，經超音波檢查發現移植腎臟下方有低回音區，腎盞擴張，請問下一步應該作何檢查？", "o": ["經引流管作引流液檢查並與血液及尿液比較, creatinine, Na的濃度", "作Cystography", "作移植腎臟之Percutaneous nephrostomy", "馬上開刀找原因", "使用methylprednisolone"]}, {"s": "器官移植", "q": "下列那一種免疫抑制藥物可能有致畸胎性，準備要懷孕的移植病友不宜使用？", "o": ["Tacrolimus", "Mycophenolate mofetil", "Prednisolone", "Cyclosporine", "Intravenous immunoglobulin"]}, {"s": "器官移植", "q": "心臟移植病患，術後容易發生癌症，下列何者最常見？", "o": ["Lung cancer。", "Colon cancer。", "Lymphoma。", "Skin cancer。", "Hepatocellular carcinoma。"]}, {"s": "器官移植", "q": "關於活體腎臟移植，下列敍述何者為非？", "o": ["活體腎臟移植之器官存活率優於大愛腎臟移植。", "活體腎臟捐贈者將來需接受透析的機率在捐贈後會增 加。", "活體腎臟捐贈手術死亡風險約為三千分之一。", "活體腎臟捐贈後之心血管疾病風險較相同條件之健康族 群明顯增加。", "活體腎臟切除手術偏好左側腎臟原因為腎靜脈較長。"]}, {"s": "器官移植", "q": "關於與長期全靜脈營養（TPN）相關之腸道衰竭相關肝病（IFALD）的敘述，下列何者錯誤？", "o": ["IFALD 可在使用 TPN 超過兩週後發生，其生化特徵包 括共軛型膽紅素大於 2 mg/dL。", "IFALD 是小腸衰竭病人接受小腸移植的常見指標之一。", "IFALD 在兒童中發生率高，與使用 TPN 超過 3 個月的 時間密切相關。", "成人居家 TPN 病人罹患 IFALD 的風險約為 15–40%， 遠低於兒童。", "若共軛型膽紅素上升，但肝功能其餘指數正常，則不需 考慮移植。"]}, {"s": "內分泌外科", "q": "治療高血鈣危機，以下列何種組合最迅速有效而持久？", "o": ["Bisphosphonate + Gallium", "Bisphosphonate + 類固醇 + Mithramycin", "大量生理食鹽水 + Calcitonin + Bisphosphonate", "腹膜透析", "血液透析"]}, {"s": "內分泌外科", "q": "放射性碘對下列何種類的甲狀腺癌術後療效最差？", "o": ["Papillary cancer", "Follicular cancer", "Medullary cancer", "Oncocytic cancer", "Follicular variant of papillary cancer"]}, {"s": "內分泌外科", "q": "Lugol's solution for hyperthyroidism主要的目的是為了什麼？", "o": ["減少 T3 T4", "減少TSH", "增加Thyrotropin inhibitory immunoglobulin", "減少vascularity", "使甲狀腺變軟"]}, {"s": "內分泌外科", "q": "下列解剖上的描述，何者為正確？", "o": ["Non-recurrent nerve常出現在病人之左側", "Vagus nerve常位於Carotid artery之內側", "大多數人有mid thyroid artery無mid-thyroid vein", "在thyroid之Isthmus的高度時，esophagus是在病人之 trachea的後面，略偏於右側", "甲狀腺為一Lymphatic-rich的組織"]}, {"s": "內分泌外科", "q": "下列何者有誤？", "o": ["目前用來檢查Parathyroid Hormone (PTH)，大都檢測血 中Intact – PTH", "目前檢查PTH，大都祇檢測C-terminal PTH即可，其不 受腎機能障礙而影響", "病理化驗結果，原發性副甲狀腺機能亢進，因腺瘤（ Adenoma）而導致的比例比腺体增生（Hyperplasia）者為 多", "原發性副甲狀腺機能亢進手術成功率極高，可達95﹪以 上", "生化血清檢查可準確診斷原發性副甲狀腺機能亢進"]}, {"s": "小兒外科", "q": "畸胎瘤（teratoma）病童，如果血中胎兒蛋白（α- fetoprotein）昇高時，必須考慮有惡性的成分，尤其是下列哪一種腫瘤？", "o": ["合併消化道腺癌（adenocarcinoma）", "合併肝癌（hepatoma）", "合併卵黃囊瘤（yolk sac tumor）", "合併神經母細胞瘤（neuroblastoma）", "合併Wilms氏腫瘤"]}, {"s": "小兒外科", "q": "一初生男嬰，在腹部X-光影像顯示有Double-bubble sign，最可能的診斷為何？", "o": ["巨腸症", "無肛症", "十二指腸閉鎖", "小腸閉鎖", "膽道閉鎖窄"]}, {"s": "小兒外科", "q": "關於兒童膽道囊腫(Choledochal Cysts)的術後併發症，那一項最不常見？", "o": ["急性膽管炎", "吻合處狹窄", "膽道結石", "Peterson’s hernia", "腸套疊"]}, {"s": "小兒外科", "q": "一名一個月大的嬰兒因肥厚性幽門狹窄而住院。該患童明顯脫水且嗜睡。下列那項生化檢查結果最不合於此患者病情的嚴重程度？", "o": ["低鈉血症", "低血鉀", "pH 7.35", "反向性酸尿症 (Paradoxical aciduria)", "低氯血症"]}, {"s": "小兒外科", "q": "關於新生兒壞死性腸炎NEC(Necrotizing Enterocolitis)之診斷與處置，下列何者為是？", "o": ["需與單純腸穿孔(isolated perforation)作鑑別診斷", "診斷時應以影像檢查結果為主、臨床症狀表現為輔助", "疾病早期可在腹部Ｘ光片看到腸壁積氣(Pneumatosis intestinalis)", "喝配方奶粉之新生兒發生NEC機率較低", "建議做造口"]}, {"s": "大腸直腸外科", "q": "有位50歲男性病人，三天前接受過痔瘡全切除手術因排便大量出血被送至急診，其血壓為 90/60 mmHg，心跳為110 下/min，局部檢查，未發現明確出血點，下列何者為適當之處理？", "o": ["Colonoscopy。", "Angiogram。", "Tagged erythrocyte scan。", "用導尿管ballon充氣，在傷口加壓止血。", "安排 Examination under anesthesia。"]}, {"s": "大腸直腸外科", "q": "以下關於proctalgia fugax的敍述，何者錯誤？", "o": ["常見的主訴是直腸疼痛，有時合併肛門疼痛", "常會半夜睡覺時痛醒。", "身體檢查常可以看到合併肛裂和痔瘡", "可能的原因是包括提肛肌痙癴（muscle spasm）", "治療的方式包括biofeedback，肌肉鬆弛劑，排便習慣改 善，electrogalvanic stimulation等。"]}, {"s": "大腸直腸外科", "q": "進行直腸癌切除手術時，剝離至下列何處時有最高的風險會傷害到hypogastric nerve？", "o": ["骨盆腔外緣 (lateral pelvic sidewall)", "結腸脾曲處 (splenic flexure)", "直腸前側 (anterior rectal)", "薦骨隆凸 (sacral promontory)", "Denonvilliers' fascia"]}, {"s": "大腸直腸外科", "q": "有一位 48 歲男性病患因腹痛安排大腸鏡檢查，發現有ㄧ阻塞性乙狀結腸腫瘤，病理切片報告為 moderately differentiated adenocarcinoma，電腦斷層呈現肝臟多發性轉移，除肝臟外並無其它器官轉移，病患本身無其他共病, CBC/DC為正常，CEA 為 466 ng/ml，病理基因檢測 MSI 為 stable，k-ras 為 wild type，對此病患下一步治療的最佳方式？", "o": ["Diverting colostomy", "Stent placement", "Neoadjuvant chemotherapy", "Target chemotherapy", "Immediate concurrent chemoradiotherapy (CCRT)"]}, {"s": "大腸直腸外科", "q": "大腸直腸癌 Stage II 有那些狀況手術後需要接受化學治療，下列何者為非？", "o": ["病理報告呈現 Poorly differentiated adenocarcinoma", "病理報告呈現 R0 resection", "阻塞性大腸直腸癌而手術的病患", "手術時腸道有破裂的狀態", "手術檢體中安全淋巴結廓清數小於 12 顆 (Examined lymph nodes \u003c 12)"]}, {"s": "胸腔外科", "q": "下列何種肺感染性疾病，胸部X光可發現圓形病灶或水蓮花現象（water lily sign），且病灶破裂後常會引起嚴重之過敏性休克（anaphylactic shock）。一般而言內科藥物治療常無效，需以外科切除，但應盡量保留好的肺組織為原則？", "o": ["肺黴菌感染（fungal disease）", "肺阿米巴症（Amebiasis）", "肺胞蟲病（Hydatid disease）", "肺並殖器吸蟲病（Paragonimiasis）", "肺結核病（Tuberculosis）"]}, {"s": "胸腔外科", "q": "胸腺瘤（thymoma）合併的全身或自體免疫異常，下列哪一項最為常見。", "o": ["重症肌無力（myasthenia gravis）", "紅血球生成不良（red cell hypoplasia）", "低r-球蛋白血症（hypogammaglobulinemia）", "紅斑性瀾蒼（S.L.E.）", "T細胞缺乏症候群"]}, {"s": "胸腔外科", "q": "食道癌之敘述下列何者有誤？", "o": ["在美國食道癌病患病理分類中腺癌（adenocarcinoma） 超越上皮細胞癌（squamous cell carcinoma）", "在台灣鱗狀細胞癌在食道癌病理分類中佔大多數", "根據美國癌症分期聯合委員會(AJCC)第七版食道癌病理 分期，上皮細胞癌（squamous cell carcinoma） 因不同部 位影響期別", "由有經驗的醫師評估小、表淺食道病變可以內視鏡黏膜 切除術(Endoscopic mucosal resection)治療", "食道內視鏡超音波(Endoscopic Ultrasound EUS) 在評估 T 和 N 分期方面優於 CT 或 PET。它對評估腹腔淋巴結的 靈敏度及特異性均> 90%"]}, {"s": "胸腔外科", "q": "請問parathyroid glands一般是從endoderm的那個 pharyngeal pouches分化而來？ (1) Pharyngeal pouch 2 (2) Pharyngeal pouch 3 (3) Pharyngeal pouch 4 (4) Pharyngeal pouch 5", "o": ["只有(1)正確", "只有(2)正確", "(1)(2)皆正確", "(2)(3)皆正確", "(3)(4)皆正確"]}, {"s": "胸腔外科", "q": "關於食道破裂的敘述，下列何者為非？", "o": ["食道破裂好發於食道的狹窄處，包含 cricopharyngeus muscle, aortic knob 及 esophagogastric junction。", "食道破裂最好發於頸部食道。", "胸腔食道破裂若為侷限型，顯影劑無外滲並回流至管腔 內且無明顯症狀、敗血症徵狀等，可採保守治療。", "胸腔食道破裂若 24 小時內早期診斷，則手術修補為最 佳方法。", "食道破裂患者合併 achalasia 時，需考慮手術同時執行 Heller myotomy。"]}, {"s": "外科重症加護", "q": "外傷造成腎動脈斷裂，依照腎臟外傷分級是第幾級？", "o": ["第一級", "第二級", "第三級", "第四級", "第五級"]}, {"s": "外科重症加護", "q": "呼吸器使用病患經過一段時間的治療，病情已有明顯改善，生命徵象穩定，無呼吸異常聲。胸腔內科醫師請呼吸治療師開始給予病患呼吸訓練，準備脫離呼吸器。請問何種呼吸器通氣模式，是病患自己可以帶動呼吸器，以氣流 (flow)來決定吸氣轉為吐氣，呼吸時間幾乎是病患自行決定，呼吸器只是給予一些吸氣輔助？", "o": ["ACMV (Assist Control Mechanical Ventilation)。", "SIMV (Synchronized Intermittent Mandatory Ventilation) 。", "Non-invasive Positive Pressure Ventilation。", "PS (Pressure Support)。", "Volume control。"]}, {"s": "外科重症加護", "q": "以下有關Diaphragmatic injury之敘述，何者為是？", "o": ["較常發生於右側。", "通常chest X-ray 即可診斷。", "較常合併thoracic organs injury。", "Acute injury手術以laparotomy為主。", "Acute injury手術以thoracotomy為主。"]}, {"s": "外科重症加護", "q": "85歲男性病人因中風已於安養院臥床需他人照護三年，BMI僅有 17。今因闌尾炎合併闌尾破裂導致腹膜炎與休克，經剖腹探查切除闌尾後住入加護病房，請問下列何者為誤？", "o": ["應以適當工具評估病人營養風險 。", "如依NRS-2002評分，此病人超過5分。", "此病人屬於高營養風險，應立即給予靜脈營養補充。", "如術中無腸道傷害，應於血液動力學漸趨穩定時開始給予腸道 營養。", "如預期此病人難以於一周內經腸道獲得足夠營養，應於48~72小 時後開始給予靜脈營養補充。"]}, {"s": "腫瘤外科含標靶治療", "q": "GIST術後復發的危險因子，下列何者為非？", "o": ["長在十二指腸或直腸的腫瘤。", "KIT exon 11 deletion。", "High mitotic count。", "Incomplete resection。", "缺少lymph node dissection者。"]}, {"s": "腫瘤外科含標靶治療", "q": "甲狀腺癌在術前最好的診斷工具為何？", "o": ["電腦斷層(CT)。", "頸部超音波(Sonography)。", "細針穿刺檢查(FNA) 。", "核磁共振(MRI)。", "碘-131掃描(I-131 scan)。"]}, {"s": "腫瘤外科含標靶治療", "q": "在服用FOLFOX化療後，患有III期結腸癌的患者會出現周圍神經病變。最可能的致病藥物是：", "o": ["5-Fluorouracil", "Oxaliplatin", "Irinotecan", "Leucovorin", "Mitomycin C"]}, {"s": "腫瘤外科含標靶治療", "q": "一名 germline BRCA2 mutation 的轉移性胰臟腺癌病人，接受第一線 platinum-based chemotherapy 16 週後疾病未進展。依 POLO 試驗，下列何者最適合作為後續策略？", "o": ["立即進行胰十二指腸切除術。", "改用 cetuximab 單藥。", "無論反應如何均繼續相同 platinum regimen 至不可耐 受。", "可考慮使用 olaparib 作為 maintenance therapy。", "改用 trastuzumab deruxtecan 作為維持治療。"]}, {"s": "內視鏡外科", "q": "關於robotic surgery, ，以下敘述何者錯誤？", "o": ["相對於laparoscopic surgery， 有3D立體視覺， near 360-degree movement of surgical instruments，減少顫抖 等優點", "相對於laparoscopic surgery，有更短手術時間及較少的 術中出血量", "主要缺點為耗費人力及價格昂貴", "Oncologic outcomes 與 laparoscopic surgery相較無異", "以上皆正確"]}, {"s": "內視鏡外科", "q": "現行腹腔鏡手術多以二氧化碳（CO₂）建立氣腹，標準腹腔內壓（IAP）多維持在 8–12 或 12–14 mmHg。氣腹壓力設定應依病人全身狀況與手術需求調整，以避免潛在的血流動力學改變或併發症。下列關於腹腔內壓控制的敘述何者錯誤？", "o": ["多數專家建議將腹腔內壓力維持在 8–12 mmHg 為標準 安全範圍，部分文獻建議 12–14 mmHg 亦可接受。", "當 IAP 超過 15–16 mmHg，會增加心輸出量下降、靜脈 回流受限及器官灌流壓降低的風險。", "為獲得更清晰術野，可長時間維持高壓氣腹（>16 mmHg），在穩定患者中並無明顯不良影響。", "心肺或腎功能不良病患建議使用低壓氣腹（如 8 mmHg）並密切監測生命徵象，有助於減少術後疼痛與復 原時間。", "若手術過程需短暫提高腹壓以控制出血或擴展視野，應 於手術階段結束後立即調回安全範圍。"]}, {"s": "內視鏡外科", "q": "根據 2023 年 WSES 急診微創手術共識，達成腹腔鏡闌尾切除熟練程度的平均案例數為？", "o": ["約 10 例", "約 20 例", "約 30 例", "約 50 例", "約 60 例"]}, {"s": "內視鏡外科", "q": "一名接受低位直腸癌微創切除手術的患者，手術中採行 Total Mesorectal Excision（TME）技術。術後患者排尿與性功能良好，無神經功能障礙。根據 Heald 所提出的「聖潔平面（Holy Plane）」理論，TME 成功的關鍵在於手術過程中精準辨識並沿著下列那一解剖層面進行剝離？", "o": ["腹膜反折處以下，直腸與周邊組織間的間葉層（loose areolar tissue）", "肛門括約肌深層（deep layer of anal sphincter complex）", "骶前筋膜與直腸外筋膜之間的無血管平面（avascular plane between presacral fascia and mesorectal fascia, holy plane）", "骶骨骨膜外層與骨骼肌附著間的潛在間隙（ subperiosteal plane of sacrum）", "Waldeyer 筋膜本身與骶骨間的潛在間隙（space involving Waldeyer’s fascia and sacral surface）"]}, {"s": "外傷科", "q": "一個20歲男性摩托車騎士發生車禍，入急診時意識不清、合併有嚴重之maxillo-facial trauma，口鼻中有鮮血持續湧出，呼吸窘促，嘗試經口咽插氣管內管時，病患躁動而且無法清楚看到聲帶，應考慮如何建立呼吸道？", "o": ["Bronchoscope guided intubation", "先放Laryngeal mask airway爭取時間", "環狀軟骨切開術", "以rapid sequence intubation減少病患躁動", "氣管切開術"]}, {"s": "外傷科", "q": "一位外傷病人被送到急診室，呈現昏迷狀態，生命癥候為：血壓 78/58 mmHg，脈搏120/min，呼吸次數30/min，有關此病人下列敘述何者為正確？", "o": ["此病人血壓偏低，最有可能原因為緊張性氣胸（tension pneumothorax）", "立即推病人至電腦斷層掃瞄室，掃瞄頭部，找出昏迷之 原因", "立即照胸部X光，排除緊張性氣胸", "此病人若有出血，其出血量可能超過1500㏄", "立即插CVP（中央靜脈導管）給與乳酸林格液（lactate Ringer）2000㏄"]}, {"s": "外傷科", "q": "20歲女學生騎機車滑倒，身上多處外傷，計左側眉毛有一3 ×1公分撕裂傷，流血不止併左大腳趾有2×2公分裂傷，下列處理步驟何者正確？ 1. 以生理食鹽水紗布加壓止血 2. 確保病人呼吸道，呼吸及循環狀態安全 3. 以1: 100,000 Epinephrine合併局部麻醉注射於眉毛處傷口 4. 檢查感覺與運動神經狀態與周邊血管受損情形 5. 給予Toxoid 0.5c.c皮下注射", "o": ["2→1→5→3→4", "2→5→4→1→3", "1→2→4→3→5", "2→1→4→3→5", "2→3→1→4→5"]}, {"s": "外傷科", "q": "一位車禍傷患送至急診時呈深度昏迷狀態，血壓測量不到，但心電圖顯示仍有心跳，病患已插放氣管插管並依賴呼吸器輔助，理學檢查顯示頸靜脈怒張，氣管偏向右側，左側胸腔tympanic percussion且幾乎無呼吸音。此時採取下列那一項處置最為合理？", "o": ["照胸部X 光", "給予輸液及大量輸血以治療休克", "在左側鎖骨及第二肋間放置針頭引流後，置放胸管引流", "緊急剖腹探查", "頭部電腦斷層檢查"]}, {"s": "泌尿科", "q": "膀胱腫瘤最常見的症狀是：", "o": ["排尿疼痛", "下腹腫塊", "無痛性血尿", "下肢水腫", "腰部酸痛"]}, {"s": "泌尿科", "q": "當患者骨盆骨折，出現外傷後血尿、會陰部血腫，懷疑下泌尿道損傷時，該安排何種檢查評估下泌尿道？", "o": ["靜脈注射泌尿道照影（Intravenous urography）", "下腹部超音波", "逆行性尿道攝影（Retrograde urethrography）", "腹部電腦斷層", "排尿性膀胱尿道攝影 (Voiding cystourethrography, VCUG)"]}, {"s": "泌尿科", "q": "女童病患主訴白天及晚上均有尿液沾溼褲子之尿失禁，但仍有正常之排尿，對此病患，最可能之診斷為：", "o": ["膀胱輸尿管尿液逆流", "逼尿肌無反射（detrusor areflexia）", "輸尿管開口異位（ectopic ureteral orifice）", "單側不完全雙條輸尿管（unilateral incomplete duplication of ureter）", "輸尿管結石"]}, {"s": "泌尿科", "q": "根據American Academy of Pediatrics section on Urology 認為Hypospadias最適當的矯正年齡為何？", "o": ["\u003c 3 months", "6~12 months", "2~5 years", "5~8 years", "10~13 years"]}, {"s": "骨科", "q": "六個月大的嬰兒，出生後一直無異狀，最近被母親發現一側的髖關節似有問題，下列臨床症狀，哪一個最可懷疑該嬰孩可能患有發展性髖關節發育不良（DDH）？", "o": ["兩側大腿的皮膚皺褶不對稱", "該側髖關節活動時有聲響", "將兩腿拉直時該側有較短的現象", "該側髖關節外展範圍受限制", "拉腿時該側髖關節有疼痛現象"]}, {"s": "骨科", "q": "有關成年人的骨髓炎，以下敘述何者為非？", "o": ["在X-光片上常可見到periosteal elevation或bone resorption的現象", "就診斷發生早期的細微變化，Tc99m bone scan比MRI 更具敏感度及可信度", "做細菌培養的時候，最好同時執行biopsy", "目前主流的治療方法是足夠良好的清創手術，死骨清除 及依細菌敏感測試的結果給予靜脈注射式抗生素4到6週", "有discharge sinus的慢性骨髓炎可能會合併有squamous cell carcinoma"]}, {"s": "骨科", "q": "男性三十歲，主訴週末打網球後，右膝急性腫漲，過去膝關節並未受傷，約一年前曾去北美自助旅行，且一年來類似之自癒性膝關節腫痛，曾發生四次，他有抽煙、患過Bell palsy、消遣性的使用古柯鹼、有慢性顳頷關節（ temporomandibular joint）疼痛。下列哪一項是應優先進行之血清檢查？", "o": ["antinuclear antibody", "rheumatoid factor", "uric acid", "HLA-B27", "Lyme titer"]}, {"s": "骨科", "q": "爲預防骨科手術術後併發靜脈栓塞(Venous throboembolic disease, VTE) ，下列敘述何者並不適當？", "o": ["術後使用intermittent pneumatic compression devices", "術前植入Inferior vena cava filter，可以減少因藥物使用 產生的病發症，爲最常使用的方式", "及早下床活動(early mobiliization and ambulation)", "服用factor Xa inhibitors or thrombin inhibitors", "術後服用aspirin"]}, {"s": "麻醉科", "q": "在麻醉恢復室中，最不常見之併發症為何？", "o": ["噁心、嘔吐", "呼吸道阻塞", "高血壓", "發抖", "惡性高燒"]}, {"s": "麻醉科", "q": "下列何者屬長效的局部麻醉劑？", "o": ["Procaine", "Prilocaine", "Lidocaine", "Bupivacaine (Marcaine)", "Chloroprocaine"]}, {"s": "麻醉科", "q": "關於神經外科手術麻醉的敘述，何者有誤？", "o": ["當手術採坐姿時，應將血壓測量基準點移置外耳道位置", "Traumatic brain injury病人，受傷後的第48-72小時，應 維持cerebral perfusion pressure 60mmHg", "在腦部灌流不足時，hypocapnia可能造成cerebral ischemia", "利用hyperventilation降低PaCO2來減少腦部腫脹的效果 可以持續24小時", "頭部外傷病人，在不確定頸椎傷害而需要rapid sequence intubation時，可以使用manual in-line stabilization"]}, {"s": "外科營養", "q": "接受全中心靜脈營養注射病人，其中心靜脈導管最易發生的併發症為：", "o": ["導管移位", "鎖骨下靜脈栓塞", "導管阻塞", "導管有關的感染", "氣胸"]}, {"s": "外科營養", "q": "正常小腸吸收功能大約？", "o": ["400 mL/day", "1 L/day", "2 L/days", "9-12 L/day", "20 L/day"]}, {"s": "外科營養", "q": "一位五十歲肝硬化男性病人，因接受肝臟部分切除手術後發生黃疸且無法進食，對於此術後肝臟衰竭病患給予中心靜脈全營養時，應注意的原則，下列何項不妥？", "o": ["給予BCAA成分的蛋白質輸液", "給予Glutamine成分含量高的蛋白質輸液", "給予中鏈脂肪酸為主的脂肪乳劑", "每日給予的能量不超過每公斤體重三十大卡", "以週期性注射方式給予中心靜脈全營養"]}, {"s": "心臟外科", "q": "下列敘述，何者正確？", "o": ["肺血流量 = （氧消耗量）/（肺動脈氧含量-肺靜脈氧含 量）", "肺血管阻力（pulmonay vascular resistance）=（平均 肺動脈壓-平均左心房壓）/ 肺血流量", "先天性心病的短路（shunt）=（肺動脈氧含量-肺靜脈氧 含量）/（體動脈氧含量-體靜脈氧含量）", "先天性心臟病的短路（shunt）大於1.5表示是發紺性心 臟病", "正常情況下，肺血管阻力大於5 Wood units"]}, {"s": "心臟外科", "q": "一個30歲大，60公斤男性，被診斷有第一型心室中膈缺損 (VSD I)，破洞大小約0.3X0.3公分，併有主動脈瓣脫垂，臨床上尚無明顯症狀，治療上你會給他如何建議較好？", "o": ["用藥治療", "外科手術修補破洞", "繼續長期追蹤", "以上皆是", "以上皆非"]}, {"s": "心臟外科", "q": "一位45歲男性病人，於1個月前接受經心導管心房中膈缺損閉塞器(ASD occluder)置放，突發胸痛並暈厥，送至急診，血壓80/50 mmHg、頻脈(142/min，regular)，心臟超音波顯示無殘存ASD，有心包膜腔積液(pericardial effusion)，下列何者為最適當的處理方式？", "o": ["置入氣球主動脈(IABP)，留院觀察。", "安排心導管確認原因。", "給予Steroids及Aspirin治療其post-pericardiotomy syndrome。", "緊急胸部心臟電腦斷層檢查，確認原因，可能需開胸探 查(pericardiotomy exploration)。", "以上皆是。"]}, {"s": "血管外科", "q": "下列何者為急性肢體缺血(acute limb ischemia)患者不適合行再灌流(revascularization)手術？", "o": ["患者同時合併心臟衰竭", "尚未做血管攝影", "已經栓塞6小時", "已在注射肝素(heparin)", "患側肢體已喪失運動功能"]}, {"s": "血管外科", "q": "根據Crawford classification的分類，thoracoabdominal aneurysm 當involve the distal half or less of the descending thoracic aorta and varying portions of the abdominal aorta時，是屬於那一型?", "o": ["Type I", "Type II", "Type III", "Type IV", "Type V"]}, {"s": "血管外科", "q": "關於 venous thromboembolism (VTE)的敘述，下列何者為非？", "o": ["主要包含深部靜脈栓塞(deep venous thrombosis, DVT) 及肺栓塞(pulmonary embolism, PE)", "65歲男性，家族病史有DVT，BMI:30，預計接受人工髖 關節置換手術，手術後應該服用預防性抗凝血劑預防VTE", "Protein C and protein S deficieny 也是VTE的危險因子", "D-dimer 對於診斷DVT是low sensitivity，但是high specificity", "利用超音波上的Inability to compress the vein診斷DVT ，具有高sensitivity及specificity"]}];   // [{s:科別, q:題目, o:[五個選項]}]，不含答案
+const EXAM = "115-final-100-v2", N = Q.length, KEY = "exam:" + EXAM, FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const $ = id => document.getElementById(id);
+async function submit(doc) {  // Firebase 送出時才載入，畫面操作不依賴網路
+  const { initializeApp, getApps } = await import(FB + "firebase-app.js");
+  const { getFirestore, collection, addDoc, serverTimestamp } = await import(FB + "firebase-firestore-lite.js");
+  const db = getFirestore(getApps()[0] || initializeApp({"apiKey": "AIzaSyD_pa6tdQOJy_KQbLbZctLUKa2z3BdPmgk", "authDomain": "my-saved-places-529f4.firebaseapp.com", "projectId": "my-saved-places-529f4", "appId": "1:499044425997:web:f6c2c156ca8a29373ed044"}));
+  await addDoc(collection(db, "exam_submissions"), { ...doc, ts: serverTimestamp() });
+}
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let name = "", ans = Array(N).fill("-"), marks = new Set(), seq = 1, sending = false;
+try {
+  const st = JSON.parse(store.get(KEY) || "null");
+  if (st) {
+    name = st.name || "";
+    if (/^[A-E-]{100}$/.test(st.a || "")) ans = [...st.a];
+    marks = new Set(st.m || []);
+    seq = st.seq >= 1 && st.seq <= N ? st.seq : Math.max(1, ans.indexOf("-") + 1);
+  }
+} catch (e) {}
+const save = () => store.set(KEY, JSON.stringify({ name, a: ans.join(""), m: [...marks], seq }));
+const count = () => ans.filter(x => x !== "-").length;
+const show = id => { for (const p of ["startPage", "examPage", "donePage"]) $(p).hidden = p !== id; };
+
+function dialog(title, msg, cancel = true) {
+  $("dlgT").textContent = title; $("dlgM").textContent = msg; $("dlgNo").hidden = !cancel; $("dlgMask").hidden = false; $("dlgOk").focus();
+  return new Promise(r => {
+    const end = v => { $("dlgMask").hidden = true; r(v); };
+    $("dlgOk").onclick = () => end(true); $("dlgNo").onclick = () => end(false);
+  });
+}
+
+// 選項列
+"ABCDE".split("").forEach(L => {
+  const b = document.createElement("button"); b.className = "opt"; b.setAttribute("role", "radio");
+  b.append(document.createElement("i"), document.createElement("span"));
+  b.onclick = () => { ans[seq - 1] = ans[seq - 1] === L ? "-" : L; save(); render(); };   // 再點一次＝取消
+  $("opts").append(b);
+});
+// 答題卡，依科別分段
+let grid, last;
+Q.forEach((q, i) => {
+  if (q.s !== last) {
+    last = q.s; let end = i; while (Q[end + 1]?.s === last) end++;
+    const h = document.createElement("div"); h.className = "sec"; h.textContent = `${last}（${i + 1}–${end + 1}）`;
+    grid = document.createElement("div"); grid.className = "grid"; $("cards").append(h, grid);
+  }
+  const c = document.createElement("button"); c.className = "cell"; c.textContent = i + 1;
+  c.onclick = () => { $("cardMask").hidden = true; goto(i + 1); }; grid.append(c);
+});
+const cells = [...document.querySelectorAll(".cell")];
+
+function render() {
+  const q = Q[seq - 1], a = ans[seq - 1], marked = marks.has(seq);
+  $("who").textContent = name; $("navSeq").textContent = `${seq} / ${N}`;
+  $("qno").textContent = `第 ${seq} 題・${q.s}`; $("stem").textContent = q.q;
+  [...$("opts").children].forEach((b, i) => {
+    const L = "ABCDE"[i], on = a === L;
+    b.lastChild.textContent = `(${L}) ${q.o[i]}`; b.classList.toggle("picked", on); b.setAttribute("aria-checked", on);
+  });
+  $("mark").textContent = marked ? "★ 已標記" : "☆ 標記"; $("mark").classList.toggle("warn", marked);
+  $("clear").disabled = a === "-"; $("prev").disabled = seq <= 1;
+  $("next").textContent = seq >= N ? "交卷" : "下一題 →"; $("openCard").textContent = `答題卡 ${count()}/${N}`;
+  cells.forEach((c, i) => { c.className = "cell" + (ans[i] !== "-" ? " answered" : "") + (marks.has(i + 1) ? " marked" : "") + (i + 1 === seq ? " current" : ""); });
+}
+function goto(n) { if (n < 1 || n > N) return; seq = n; save(); render(); $("scroll").scrollTop = 0; }
+function finish(who) { $("doneMsg").textContent = `${who} 的作答已送出，謝謝！`; show("donePage"); }
+
+async function send() {
+  if (sending) return;
+  const blank = N - count(), lines = [`姓名：${name}`, `已作答 ${count()} / ${N} 題`];
+  if (blank) lines.push(`還有 ${blank} 題未作答`);
+  if (marks.size) lines.push(`有 ${marks.size} 題被標記`);
+  lines.push("交卷後無法再修改。");
+  if (!await dialog("確定交卷？", lines.join("\n"))) return;
+  sending = true; $("cardMask").hidden = true;
+  const btns = [$("navSend"), $("next"), $("prev"), $("openCard")]; btns.forEach(b => b.disabled = true); $("navSend").textContent = "送出中…";
+  try {
+    await submit({ exam: EXAM, name, answers: ans.join("") });
+    store.set(KEY + ":sent", name); finish(name);
+  } catch (e) {
+    btns.forEach(b => b.disabled = false); render();
+    await dialog("送出失敗", "請確認網路後再按一次交卷，作答還在這台裝置上。\n" + (e.code || e.message), false);
+  } finally { sending = false; $("navSend").textContent = "交卷"; }
+}
+
+$("startForm").onsubmit = e => {
+  e.preventDefault(); const v = $("nm").value.trim();
+  if (!v) { dialog("請先填姓名", "", false).then(() => $("nm").focus()); return; }
+  name = v; save(); render(); show("examPage");
+};
+$("nm").oninput = () => { name = $("nm").value.trim(); save(); };
+$("prev").onclick = () => goto(seq - 1);
+$("next").onclick = () => seq >= N ? send() : goto(seq + 1);
+$("mark").onclick = () => { marks.has(seq) ? marks.delete(seq) : marks.add(seq); save(); render(); };
+$("clear").onclick = () => { ans[seq - 1] = "-"; save(); render(); };
+$("openCard").onclick = () => { $("cardMask").hidden = false; cells[seq - 1].scrollIntoView({ block: "center" }); };
+$("cardMask").onclick = e => { if (e.target === $("cardMask")) $("cardMask").hidden = true; };
+$("navSend").onclick = $("cardSend").onclick = send;
+
+$("nm").value = name; if (count()) $("startBtn").textContent = `繼續作答（已作答 ${count()} 題）`;
+const sent = store.get(KEY + ":sent");
+if (sent) finish(sent); else show("startPage");
+</script>
+</body>
+</html>

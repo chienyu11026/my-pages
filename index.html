@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOJO</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="MOJO">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f9fd,#0f161d);--card:light-dark(#fff,#18222c);--ink:light-dark(#1a2633,#e6edf3);--mute:light-dark(#5b6b7b,#9aabbb);--line:light-dark(#d7e5f1,#2a3a49);--acc:light-dark(#2f6fc0,#7fb2ec)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 20px 40px}
+h1{margin:0 0 4px;font-size:30px}
+h2{font-size:15px;color:var(--mute);font-weight:700;margin:22px 0 10px;letter-spacing:.05em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+a.card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;transition:border-color .15s,transform .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--acc);transform:translateY(-1px);outline:none}
+.ic{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;overflow:hidden}
+.ic img{width:100%;height:100%;object-fit:cover}
+.t{font-weight:700;font-size:17px;line-height:1.3}
+.d{font-size:14px;color:var(--mute);margin-top:3px}
+.m{font-size:12px;color:var(--mute);margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.tag.net{border-color:#d9a441;color:light-dark(#8a5d00,#e9c27a)}
+.empty{color:var(--mute)}
+form{max-width:360px;margin:18px 0;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}form[hidden]{display:none}form label{display:block}#pw{display:block;width:100%;font:inherit;padding:9px 12px;margin:4px 0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}label.ck{display:flex;gap:8px;align-items:flex-start;font-size:15px}.ck input{margin:5px 0 0}#er{min-height:1.6em;margin:8px 0;color:light-dark(#934511,#e8a878)}button{font:inherit;padding:8px 20px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--card);cursor:pointer}button:disabled{opacity:.6}
+#rl{background:none;color:var(--acc);padding:4px 12px;font-size:14px}
+footer{margin-top:30px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>MOJO</h1>
+<form id="fm" hidden><label>密碼<input id="pw" type="password" inputmode="numeric" autocomplete="current-password" required></label><label class="ck"><input id="rm" type="checkbox">在這台裝置記住（公用電腦不要勾）</label><p id="er" role="alert"></p><button id="ok">解鎖</button></form>
+<div id="list"></div>
+<footer><button id="rl" type="button" hidden>重新上鎖</button></footer>
+</main>
+<script type="application/json" id="lk">{"salt": "dJSW43CSvNDzLtM50M/n4A==", "iter": 2000000, "iv": "BenlDlKccvfOAKHO", "ct": "0Clzv0nspobYT9Fv0XkSCNOeXGmGTgny/88kxQjUGvz+22Mp+uA="}</script>
+<script>
+const LK=(()=>{const L=JSON.parse(document.getElementById("lk").textContent),S="articles-key",b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),st=[()=>localStorage,()=>sessionStorage],each=f=>st.forEach(g=>{try{f(g())}catch(e){}});
+async function open(raw){const k=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]),z=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(L.iv)},k,b(L.ct));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}
+const forget=()=>each(s=>s.removeItem(S));
+return{forget,ok:()=>!!(window.DecompressionStream&&window.crypto&&crypto.subtle),
+async saved(){let v=null;each(s=>{try{const x=JSON.parse(s.getItem(S));if(!v&&x&&x.s===L.salt)v=x}catch(e){}});if(!v)return null;try{return await open(b(v.k))}catch(e){forget();return null}},
+async enter(p,keep){const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(p.normalize("NFKC").trim()),"PBKDF2",false,["deriveBits"]),raw=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b(L.salt),iterations:L.iter},m,256)),t=await open(raw);
+forget();try{(keep?localStorage:sessionStorage).setItem(S,JSON.stringify({s:L.salt,k:btoa(String.fromCharCode(...raw))}))}catch(e){}return t}}})();
+function lkForm(done){const $=i=>document.getElementById(i);$("fm").addEventListener("submit",async e=>{e.preventDefault();const g=$("ok"),r=$("er");if(!LK.ok()){r.textContent="這個瀏覽器太舊，無法解鎖，請更新後再試。";return}
+g.disabled=true;r.textContent="解鎖中…";try{const t=await LK.enter($("pw").value,$("rm").checked);$("pw").value="";r.textContent="";done(t)}catch(e){r.textContent=e.name==="OperationError"?"密碼不對，請再試一次。":"解鎖失敗，請重新整理後再試。";$("pw").select()}g.disabled=false})}
+let un = false;   // 沒解鎖時只列出不用密碼的頁
+// 清單：新增網頁時加一筆。icon 可放圖片路徑；color 是沒有圖片時的底色。
+const PAGES = [
+ {
+  "group": "個人",
+  "title": "運動日誌",
+  "desc": "Garmin 跑步紀錄分析、每日運動建議、重訓與球類標註（唯讀版，在本機同步後重新發佈才會更新）。",
+  "href": "running/",
+  "color": "#1b64be",
+  "updated": "2026/12/28"
+ },
+ {
+  "group": "個人",
+  "title": "Google 地圖收藏",
+  "desc": "Google 地圖已儲存的地點，依地區、類別篩選（登入後可整理）。",
+  "href": "https://chienyu11026.github.io/my-saved-places/",
+  "icon": "icons/maplist.png"
+ },
+ {
+  "group": "個人",
+  "title": "百岳完成圖",
+  "desc": "百岳、小百岳、其他路線的完成紀錄與地圖，每月自動推薦適合的路線。",
+  "href": "hiking/",
+  "icon": "icons/peaks.png",
+  "updated": "2026/12/31"
+ },
+ {
+  "group": "個人",
+  "title": "我的世界地圖",
+  "desc": "去過的國家與每趟旅行，還有桃園、小港直飛的航點。",
+  "href": "world/",
+  "color": "#3f8f7a",
+  "updated": "2026/12/08"
+ },
+ {
+  "group": "工作",
+  "title": "AV Access 驗算台",
+  "desc": "洗腎血管通路 duplex 報告逐段抄錄、流量驗算、對照閾值。案例只存在這台裝置。",
+  "href": "av-access/",
+  "color": "#2f6fc0",
+  "updated": "2026/09/17"
+ },
+ {
+  "group": "工作",
+  "title": "TAAD 術前風險評估",
+  "desc": "急性 A 型主動脈剝離術前風險（GERAADA 等），可產生病歷文字。紀錄只存在這台裝置。",
+  "href": "taad/",
+  "color": "#5a6fb0",
+  "updated": "2026/09/13"
+ },
+ {
+  "group": "工作",
+  "title": "醫學文章摘要",
+  "desc": "網路上醫學文章的重點摘要，依主題分類，附原文連結。",
+  "href": "articles/",
+  "color": "#0d5a69",
+  "updated": "2026/12/31"
+ },
+ {
+  "group": "個人",
+  "title": "一般文章摘要",
+  "desc": "非醫學文章的摘要：AI 工具、論文寫作、科普、社會與歷史，附原文連結。",
+  "href": "reading/",
+  "color": "#7a5c2e",
+  "updated": "2026/12/31"
+ },
+ {
+  "group": "工作",
+  "title": "住院醫師期末筆試",
+  "desc": "115 年外專題庫抽 100 題單選，填姓名作答後送出（答案不在網頁上）。",
+  "href": "final-exam/",
+  "color": "#8a5a2b",
+  "open": true,
+  "updated": "2026/12/15"
+ }
+];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(q){
+  q = (q || "").trim().toLowerCase();
+  const vis = PAGES.filter(p => (un || p.open) && (!q || (p.title + " " + p.desc).toLowerCase().includes(q)));
+  const groups = [...new Set(PAGES.map(p => p.group))];
+  let h = "";
+  for (const g of groups){
+    const ps = vis.filter(p => p.group === g); if (!ps.length) continue;
+    h += `<h2>${esc(g)}</h2><div class="grid">` + ps.map(p => `<a class="card" href="${esc(encodeURI(p.href))}"><span class="ic" style="background:${esc(p.color || "#2f6fc0")}">${p.icon ? `<img src="${esc(encodeURI(p.icon))}" alt="">` : esc(p.title.slice(0,1))}</span><span><span class="t">${esc(p.title)}</span><div class="d">${esc(p.desc)}</div><div class="m">${p.updated ? `<span>更新 ${esc(p.updated)}</span>` : ""}</div></span></a>`).join("") + `</div>`;
+  }
+  document.getElementById("list").innerHTML = h ;
+}
+const unlock = () => { un = true; document.getElementById("fm").hidden = true; document.getElementById("rl").hidden = false; render(""); };
+lkForm(unlock);
+document.getElementById("rl").addEventListener("click", () => { LK.forget(); location.reload(); });
+LK.saved().then(t => { if (t) return unlock(); document.getElementById("fm").hidden = false; render(""); });
+</script>
+</body>
+</html>
