@@ -60,6 +60,22 @@ const PAGES = [
   "updated": "2027/01/01"
  },
  {
+  "group": "工作",
+  "title": "醫學文章摘要",
+  "desc": "網路上醫學文章的重點摘要，依主題分類，附原文連結。",
+  "href": "articles/",
+  "color": "#0d5a69",
+  "updated": "2026/12/31"
+ },
+ {
+  "group": "個人",
+  "title": "個人財務",
+  "desc": "收支與資產整理（Google 登入並輸入長密碼後使用，可以直接輸入）。",
+  "color": "#4a6741",
+  "href": "finance/",
+  "updated": "2027/01/01"
+ },
+ {
   "group": "個人",
   "title": "Google 地圖收藏",
   "desc": "Google 地圖已儲存的地點，依地區、類別篩選（登入後可整理）。",
@@ -100,36 +116,12 @@ const PAGES = [
  },
  {
   "group": "工作",
-  "title": "醫學文章摘要",
-  "desc": "網路上醫學文章的重點摘要，依主題分類，附原文連結。",
-  "href": "articles/",
-  "color": "#0d5a69",
-  "updated": "2026/12/31"
- },
- {
-  "group": "個人",
-  "title": "一般文章摘要",
-  "desc": "非醫學文章的摘要：AI 工具、論文寫作、科普、社會與歷史，附原文連結。",
-  "href": "reading/",
-  "color": "#7a5c2e",
-  "updated": "2026/12/31"
- },
- {
-  "group": "工作",
   "title": "住院醫師期末筆試",
   "desc": "115 年外專題庫抽 100 題單選，填姓名作答後送出（答案不在網頁上）。",
   "href": "final-exam/",
   "color": "#8a5a2b",
   "open": true,
   "updated": "2026/12/15"
- },
- {
-  "group": "個人",
-  "title": "個人財務",
-  "desc": "收支與資產整理（唯讀版，在本機輸入後重新發佈才會更新）。",
-  "color": "#4a6741",
-  "href": "finance/",
-  "updated": "2026/12/31"
  }
 ];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
